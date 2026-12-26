@@ -1,5 +1,15 @@
-import { getRoles, giftPage, parseCode, pickRole, redeem } from "./hoyo.js";
-import { checkIn, checkinPage, getCheckin, getRecords, getSigned } from "./hoyolab.js";
+import { getRedeemAlert, getRoles, giftPage, parseCode, pickRole, redeem } from "./hoyo.js";
+import {
+  CHECKIN_UTC_OFFSET_MS,
+  checkIn,
+  checkinDay,
+  checkinPage,
+  DAY_MS,
+  getCheckin,
+  getCheckinAlert,
+  getRecords,
+  getSigned,
+} from "./hoyolab.js";
 import { getLang, translate } from "./i18n.js";
 import { fetchItems, findItem } from "./items.js";
 import { getNotes } from "./notes.js";
@@ -14,14 +24,29 @@ const HISTORY_LIMIT = 200; // 每個角色最多保留幾筆紀錄
 const MINUTE_MS = 60 * 1000;
 const NOTES_CACHE_MS = 5 * MINUTE_MS;
 const HOUR_MS = 60 * MINUTE_MS;
-const DAY_MS = 24 * HOUR_MS;
 
 const CHECKIN_ALARM = "auto-checkin";
-const CHECKIN_UTC_OFFSET_MS = 8 * HOUR_MS; // 官方在 UTC+8 的 00:00 換日
+const BADGE_ALARM = "clear-badge";
 const CHECKIN_RETRY_MAX_MS = 3 * HOUR_MS;
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const store = chrome.storage.local;
+
+// ---- 圖示上的驚嘆號 ----
+
+const nextCheckinDay = () => (checkinDay() + 1) * DAY_MS - CHECKIN_UTC_OFFSET_MS;
+
+// 簽到或兌換需要使用者處理時顯示
+async function showBadge() {
+  const [checkinAlert, redeemAlert] = await Promise.all([getCheckinAlert(), getRedeemAlert()]);
+  await chrome.action.setBadgeBackgroundColor({ color: "#ffc53d" });
+  await chrome.action.setBadgeTextColor({ color: "#2b1d00" });
+  await chrome.action.setBadgeText({ text: checkinAlert || redeemAlert ? "!" : "" });
+  // 人機驗證只影響當天，換日時清除
+  if (checkinAlert === "captcha") {
+    await chrome.alarms.create(BADGE_ALARM, { when: nextCheckinDay() });
+  }
+}
 
 // ---- 紀錄 ----
 
@@ -97,12 +122,23 @@ async function refreshRewards() {
 
 // ---- 兌換 ----
 
+const signedOut = () => store.set({ redeemSignedOut: true });
+
+// 查詢角色，同時記下登入是否過期；連線問題時不變
+async function loadRoles() {
+  const reply = await getRoles();
+  if (reply.error?.status === "login") await signedOut();
+  if (reply.roles || reply.error?.key === "noCharacter") await store.remove("redeemSignedOut");
+  return reply;
+}
+
 async function redeemManually(input, role) {
   const code = parseCode(input);
   if (!code) return { status: "invalid", final: false, key: "badInput" };
   if (!role?.uid || !role?.region) return { status: "error", final: false, key: "roleFirst" };
 
   const entry = { ...(await redeem(code, role)), code, uid: role.uid, time: Date.now() };
+  if (entry.status === "login") await signedOut();
   await record(entry);
   return entry;
 }
@@ -133,7 +169,7 @@ async function remindLogin() {
 
 /** 回傳要顯示的訊息：[{ key, params }]。 */
 async function checkCodes() {
-  const { roles, error } = await getRoles();
+  const { roles, error } = await loadRoles();
   if (error) {
     if (error.status === "login") await remindLogin();
     return [error];
@@ -157,6 +193,7 @@ async function checkCodes() {
     if (tried > 0) await sleep(REDEEM_GAP_MS);
     const result = await redeem(code, role);
     if (result.status === "login") {
+      await signedOut();
       await remindLogin();
       stopped = result;
       break;
@@ -209,16 +246,32 @@ async function runAutomatically() {
 
 // ---- 簽到 ----
 
+// 依官方的回應更新需要處理的狀態；連線問題時不變
+async function rememberCheckin({ signed, error }) {
+  if (error?.status === "login") await store.set({ checkinSignedOut: true });
+  if (!error) await store.remove(signed ? ["checkinSignedOut", "captchaDay"] : "checkinSignedOut");
+}
+
+async function loadCheckin() {
+  const checkin = await getCheckin();
+  await rememberCheckin(checkin);
+  return checkin;
+}
+
 // 重複觸發時等同一次的結果，不會送出兩次簽到
 let checkingIn = null;
 function runCheckIn() {
-  checkingIn ??= checkIn().finally(() => {
-    checkingIn = null;
-  });
+  checkingIn ??= checkIn()
+    .then(async (reply) => {
+      if (reply.result.status === "captcha") await store.set({ captchaDay: checkinDay() });
+      await rememberCheckin(reply.checkin);
+      return reply;
+    })
+    .finally(() => {
+      checkingIn = null;
+    });
   return checkingIn;
 }
-
-const checkinDay = () => Math.floor((Date.now() + CHECKIN_UTC_OFFSET_MS) / DAY_MS);
 
 async function isAutoCheckin() {
   const { autoCheckin = false } = await store.get("autoCheckin");
@@ -237,6 +290,7 @@ async function remindCheckin(problem, id, key) {
 async function tryCheckIn() {
   const today = checkinDay();
   const { signed, today: officialDate, error } = await getSigned();
+  await rememberCheckin({ signed, error });
   // 電腦時鐘較快時官方還沒換日，查到的是前一天的狀態，要稍後再查一次
   const localDate = new Date(Date.now() + CHECKIN_UTC_OFFSET_MS).toISOString().slice(0, 10);
   const tooEarly = officialDate < localDate;
@@ -257,7 +311,6 @@ async function tryCheckIn() {
     return "login";
   }
   if (status === "captcha") {
-    await store.set({ captchaDay: today });
     await remindCheckin(`captcha-${today}`, "checkin-captcha", "checkinCaptchaNotice");
     return "captcha";
   }
@@ -276,8 +329,7 @@ function nextCheckin(status, retries) {
     return Date.now() + Math.min(5 * MINUTE_MS * 2 ** (retries - 1), CHECKIN_RETRY_MAX_MS);
   }
   if (status === "login") return Date.now() + CHECKIN_RETRY_MAX_MS;
-  const midnight = (checkinDay() + 1) * DAY_MS - CHECKIN_UTC_OFFSET_MS;
-  return midnight + (1 + Math.random()) * MINUTE_MS; // 00:01 到 00:02 之間，避免都在同一秒送出
+  return nextCheckinDay() + (1 + Math.random()) * MINUTE_MS; // 00:01 到 00:02 之間，避免都在同一秒送出
 }
 
 async function autoCheckIn() {
@@ -336,6 +388,12 @@ async function ensureAlarm() {
 }
 const alarmsReady = ensureAlarm();
 
+showBadge(); // 重新啟動瀏覽器後，圖示上的文字不會保留
+chrome.storage.onChanged.addListener((changes) => {
+  const keys = ["captchaDay", "checkinSignedOut", "autoCheckin", "redeemSignedOut", "autoEnabled"];
+  if (keys.some((key) => changes[key])) return showBadge();
+});
+
 for (const event of [chrome.runtime.onInstalled, chrome.runtime.onStartup]) {
   event.addListener(runAutomatically);
   event.addListener(() => alarmsReady.then(runAutoCheckIn));
@@ -343,6 +401,7 @@ for (const event of [chrome.runtime.onInstalled, chrome.runtime.onStartup]) {
 chrome.alarms.onAlarm.addListener((alarm) => {
   if (alarm.name === ALARM) return runAutomatically();
   if (alarm.name === CHECKIN_ALARM) return alarmsReady.then(runAutoCheckIn);
+  if (alarm.name === BADGE_ALARM) return showBadge();
 });
 
 chrome.notifications.onClicked.addListener(async (id) => {
@@ -354,11 +413,11 @@ chrome.notifications.onClicked.addListener(async (id) => {
 });
 
 const handlers = {
-  roles: () => getRoles(),
+  roles: () => loadRoles(),
   redeem: ({ code, role }) => redeemManually(code, role),
   check: () => runCheck(),
   rewards: () => refreshRewards(),
-  checkinStatus: () => getCheckin(),
+  checkinStatus: () => loadCheckin(),
   checkinRecords: ({ page }) => getRecords(page),
   checkin: () => runCheckIn(),
   notes: (message) => loadNotes(message),

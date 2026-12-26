@@ -20,9 +20,11 @@ Formerly "Genshin Code Redeemer", renamed in v0.7.0.
 - **Redeem history**: shows the results for the selected character, with the items, amounts and icons you received
 - **Hidden UID**: shown as `*****` by default. Use the eye icon to switch
 - **No repeat attempts**: codes that are already redeemed, expired or invalid are remembered and not tried again
+- **Icon alert**: when the sign-in for auto check-in or auto redeem has expired, or check-in needs human verification, a "!" appears on the toolbar icon and a dot on the matching tab
 - **Desktop notifications**: tells you about successful check-ins and redemptions, expired sign-ins and human verification. You can limit them to when you're needed or turn them off
 - **Multiple characters**: choose which character to redeem for and see notes for. Check-in is once a day for the whole account, on any server
 - **Light and dark mode**: follows your system by default, or switch manually
+- **Update notice**: shows next to the version number when a new version is out. Click the version number to open the download page
 - **English and Chinese**: follows Chrome's language by default, or switch with the button at the top right
 
 Only the global version (HoYoverse accounts) is supported. Mainland China servers are not.
@@ -67,7 +69,7 @@ Notes are requested when you open the extension. Opening it again within 5 minut
 
 ### Check-in
 
-Click **Check in now**, or turn on **Auto check-in**. If HoYoLAB asks for human verification, the extension stops and tells you, and you check in on HoYoLAB yourself.
+Click **Check in now**, or turn on **Auto check-in**. If HoYoLAB asks for human verification, the extension stops and tells you, a "!" appears on the toolbar icon, and the button changes to **Check in on HoYoLAB**. After checking in there, open the extension again and the "!" goes away.
 
 ### Redeeming
 
@@ -78,7 +80,13 @@ Check-in and code rewards are both sent to your in-game mail.
 
 ### Updating
 
-The extension does not update itself. Download the new ZIP, replace the files in your existing folder with the new ones, then click the reload button on the extension's card in `chrome://extensions`.
+The extension does not update itself. When **Update** appears next to the version number:
+
+1. Click the version number to open the download page, then download and unzip the new ZIP.
+2. Replace the files in your existing folder with the new ones.
+3. Open `chrome://extensions` and click the reload button at the bottom right of the extension's card (circled in yellow below).
+
+<img src="docs/reload-en.png" width="416" alt="The extension's card on Chrome's extensions page, with the reload button at the bottom right circled in yellow" />
 
 > [!WARNING]
 > Don't click **Remove**, which deletes your redeem history and settings.
@@ -120,6 +128,7 @@ The extension does not update itself. Download the new ZIP, replace the files in
 | `hoyo-codes.seria.moe` | Codes and rewards |
 | `api.ennead.cc` | Codes and rewards |
 | `gi.yatta.moe` | Item icons and Chinese item names |
+| `api.github.com` | Looks up the latest version when you open the extension, at most once a day |
 | `genshin.hoyoverse.com` | The Genshin Impact icon in the popup |
 | Other `hoyoverse.com` image addresses | Icons for check-in rewards and expedition characters |
 
@@ -135,7 +144,7 @@ The extension does not update itself. Download the new ZIP, replace the files in
 
 - Check-in and code checks don't run while Chrome is closed. The extension catches up the next time Chrome starts.
 - Notes come from HoYoLAB and may be slightly behind the game.
-- Short-lived codes, such as those from preview livestreams, may expire before they are redeemed automatically.
+- Short-lived codes, such as those from preview livestreams, and event codes with a limited number of uses may run out before they are redeemed automatically. Redeem these manually as soon as you see them.
 - Codes the APIs don't list yet must be pasted manually.
 - Reward details come from third-party lists. Your in-game mail shows what you actually received.
 - The official endpoints it uses are undocumented and may stop working if HoYoverse changes them.
@@ -161,7 +170,7 @@ Plain JavaScript with no dependencies and no build step.
 ## Credits
 
 - [hoyo-codes](https://github.com/seriaati/hoyo-codes) and [hoyoverse-api](https://github.com/torikushiii/hoyoverse-api): code lists
-- [Project Yatta](https://gi.yatta.moe): item names and icons
+- [Project Amber](https://gi.yatta.moe): item names and icons
 - [genshin.py](https://github.com/seriaati/genshin.py): reference for API parameters and error codes
 - [HoYo.Daily](https://github.com/Axyss/HoYo.Daily): inspired the approach and interface style
 
@@ -169,6 +178,6 @@ Plain JavaScript with no dependencies and no build step.
 
 The code in this project is released under the [MIT License](LICENSE). The license does not cover third-party data or game assets.
 
-Genshin Impact, its item names and its icons are the copyright and trademarks of HoYoverse. The extension itself contains no game images. Icons are loaded from HoYoverse sites and Project Yatta when you use it. Screenshots in the `docs` folder show game content for illustration only and are not covered by the MIT License.
+Genshin Impact, its item names and its icons are the copyright and trademarks of HoYoverse. The extension itself contains no game images. Icons are loaded from HoYoverse sites and Project Amber when you use it. Screenshots in the `docs` folder show game content for illustration only and are not covered by the MIT License.
 
 If you own any of this material or run one of these sites and would like something changed, please open an issue.

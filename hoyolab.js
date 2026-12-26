@@ -7,6 +7,11 @@ const ROLES_URL = "https://api-account-os.hoyolab.com/binding/api/getUserGameRol
 const ACT_ID = "e202102251931481"; // 原神的簽到活動
 const TIMEOUT_MS = 15000;
 const PAGE_SIZE = 10;
+const HOUR_MS = 60 * 60 * 1000;
+export const DAY_MS = 24 * HOUR_MS;
+export const CHECKIN_UTC_OFFSET_MS = 8 * HOUR_MS; // 官方在 UTC+8 的 00:00 換日
+
+export const checkinDay = () => Math.floor((Date.now() + CHECKIN_UTC_OFFSET_MS) / DAY_MS);
 
 const RESULTS = {
   [-100]: { status: "login", key: "checkinLogin" },
@@ -17,6 +22,17 @@ const RESULTS = {
 export const checkinPage = (lang) =>
   `https://act.hoyolab.com/ys/event/signin-sea-v3/index.html?act_id=${ACT_ID}` +
   `&hyl_auth_required=true&hyl_presentation_style=fullscreen&lang=${LANGS[lang]}`;
+
+/** 簽到需要使用者處理的原因：captcha（今天被要求人機驗證）、login（自動簽到但未登入）或 null。 */
+export async function getCheckinAlert() {
+  const { captchaDay, checkinSignedOut, autoCheckin } = await chrome.storage.local.get([
+    "captchaDay",
+    "checkinSignedOut",
+    "autoCheckin",
+  ]);
+  if (captchaDay === checkinDay()) return "captcha";
+  return checkinSignedOut && autoCheckin ? "login" : null;
+}
 
 function failure({ retcode, message }) {
   return (
@@ -56,7 +72,7 @@ async function getUids() {
 }
 
 /**
- * 官方的簽到紀錄，新的在前，包含不是用這個插件簽的。
+ * 官方的簽到紀錄，新的在前，包含不是用這個擴充功能簽的。
  * 回傳 { records: [{ name, count, icon, time }], more } 或 { error }。
  */
 export async function getRecords(page = 1) {

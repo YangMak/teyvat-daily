@@ -1,5 +1,5 @@
-import { classify, giftPage, pickRole, rememberRole } from "./hoyo.js";
-import { checkinPage } from "./hoyolab.js";
+import { classify, getRedeemAlert, giftPage, pickRole, rememberRole } from "./hoyo.js";
+import { checkinPage, getCheckinAlert } from "./hoyolab.js";
 import { getLang, translate, translateAll } from "./i18n.js";
 import { findItem, itemIcon } from "./items.js";
 import { currentResin, NOTES_PAGE } from "./notes.js";
@@ -19,11 +19,13 @@ let checking = false;
 let checkin = null; // 簽到狀態與紀錄
 let checkinPages = 1; // 已載入幾頁簽到紀錄
 let checkinResult = null;
+let checkinAlert = null; // 簽到需要使用者處理的原因：captcha、login
 let autoCheckingIn = false;
 let notes = null; // 即時便箋：{ uid, notes?, error? }
 let notesLoading = null; // 正在查詢的 UID
 let showUid = false; // 預設隱藏，避免截圖時不小心露出
 let notices = "all"; // 通知程度：all、minimal、off
+let latestVersion = null; // GitHub 上最新的版本
 
 const formatTime = (time) =>
   new Date(time).toLocaleString(lang === "zh" ? "zh-TW" : "en-US", {
@@ -293,7 +295,38 @@ for (const id of ["checkin-page", "checkin-account", "switch-checkin"]) {
 
 // ---- 簽到 ----
 
+const CHECKIN_ICON = $("checkin").querySelector("path").getAttribute("d");
+const OPEN_ICON = $("switch-checkin").querySelector("path").getAttribute("d");
+
+// 今天被要求人機驗證後不再直接送出，改成前往官方頁面
+const needsVerification = () =>
+  checkinAlert === "captcha" && !checkin?.error && !checkin?.signed;
+
+// 分頁旁的小圓點
+function showDot(id, alert) {
+  $(id).classList.toggle("alert", Boolean(alert));
+  $(id).title = alert ? t("needsYou") : "";
+}
+
+async function updateRedeemAlert() {
+  showDot("tab-redeem", await getRedeemAlert());
+}
+
+function showCheckinAlert() {
+  const verify = needsVerification();
+  showDot("tab-checkin", checkinAlert);
+  $("checkin").classList.toggle("warn", verify);
+  $("checkin").querySelector("span").textContent = t(verify ? "checkinGo" : "checkinNow");
+  $("checkin").querySelector("path").setAttribute("d", verify ? OPEN_ICON : CHECKIN_ICON);
+}
+
+async function updateCheckinAlert() {
+  checkinAlert = await getCheckinAlert();
+  showCheckinAlert();
+}
+
 function showCheckin() {
+  showCheckinAlert();
   const error = checkin?.error;
   const award = checkin?.award;
   const [state, color] = !checkin
@@ -321,12 +354,14 @@ function showCheckin() {
     $("award-name").textContent = `${award.name} ×${award.count.toLocaleString("en-US")}`;
   }
 
-  const shown = checkinResult ?? error;
+  const verify = needsVerification();
+  const shown =
+    checkinResult ?? error ?? (verify ? { status: "captcha", key: "checkinCaptcha" } : null);
   $("checkin-message").hidden = !shown;
   $("checkin-message").textContent = shown ? t(shown.key, shown.params) : "";
   $("checkin-message").className =
     shown?.status === "success" ? "ok" : shown?.status && shown.status !== "used" ? "bad" : "";
-  $("checkin-page").hidden = !["login", "captcha", "error"].includes(shown?.status);
+  $("checkin-page").hidden = verify || !["login", "captcha", "error"].includes(shown?.status);
   showRecords();
   showAutoCheckin();
 }
@@ -442,17 +477,23 @@ async function loadMoreRecords(button) {
 
 async function loadCheckin() {
   $("checkin").disabled = true;
+  await updateCheckinAlert();
   try {
     checkin = await chrome.runtime.sendMessage({ type: "checkinStatus" });
     checkinPages = 1;
   } catch (error) {
     checkin = { error: pluginError(error) };
   }
+  await updateCheckinAlert();
   $("checkin").disabled = Boolean(checkin.error);
   showCheckin();
 }
 
 $("checkin").addEventListener("click", async () => {
+  if (needsVerification()) {
+    chrome.tabs.create({ url: checkinPage(lang) });
+    return;
+  }
   $("checkin").disabled = true;
   checkinResult = { key: "checkinWorking" };
   showCheckin();
@@ -464,6 +505,7 @@ $("checkin").addEventListener("click", async () => {
   } catch (error) {
     checkinResult = pluginError(error);
   }
+  await updateCheckinAlert();
   $("checkin").disabled = Boolean(checkin.error);
   showCheckin();
 });
@@ -692,9 +734,47 @@ $("theme").addEventListener("click", () => {
   showThemeLabel();
 });
 
+const VERSION = chrome.runtime.getManifest().version;
+const LATEST_RELEASE = "https://api.github.com/repos/YangMak/teyvat-daily/releases/latest";
+
+const isNewer = (version) =>
+  version.localeCompare(VERSION, "en", { numeric: true }) > 0;
+
+function showVersion() {
+  const link = $("version");
+  const hasUpdate = Boolean(latestVersion) && isNewer(latestVersion);
+  link.textContent = hasUpdate ? `v${VERSION} · ${t("newVersion")}` : `v${VERSION}`;
+  link.title = hasUpdate ? t("newVersionHint", { version: latestVersion }) : t("releases");
+  link.classList.toggle("new", hasUpdate);
+}
+
+// 一天最多查一次新版，查不到就沿用上次的結果
+async function loadLatestVersion() {
+  const { release } = await store.get("release");
+  latestVersion = release?.version ?? null;
+  showVersion();
+  if (release && Math.abs(Date.now() - release.time) < DAY_MS) return;
+
+  await store.set({ release: { time: Date.now(), version: latestVersion } });
+  try {
+    const response = await fetch(LATEST_RELEASE, {
+      credentials: "omit",
+      signal: AbortSignal.timeout(10000),
+    });
+    const version = (await response.json()).tag_name?.match(/^v(\d+\.\d+\.\d+)$/)?.[1];
+    if (!version) return;
+    latestVersion = version;
+    await store.set({ release: { time: Date.now(), version } });
+    showVersion();
+  } catch {
+    // 沒有網路或 GitHub 無法連線，明天再查
+  }
+}
+
 function showLanguage() {
   document.documentElement.lang = lang === "zh" ? "zh-Hant" : "en";
   document.title = t("appName");
+  showVersion();
   for (const element of document.querySelectorAll("[data-text]")) {
     element.textContent = t(element.dataset.text);
   }
@@ -730,6 +810,7 @@ $("lang").addEventListener("click", async () => {
   lang = lang === "zh" ? "en" : "zh";
   showLanguage();
   await store.set({ lang });
+  updateRedeemAlert();
   if (checkin) await loadCheckin(); // 獎勵名稱由官方提供，要用新的語言重新查詢
 });
 
@@ -738,11 +819,12 @@ chrome.storage.onChanged.addListener((changes) => {
   if (changes.history || changes.rewards || changes.items) showHistory();
   if (changes.lastCheck) showAuto();
   if (changes.lastCheckin) loadCheckin();
+  if (changes.captchaDay || changes.checkinSignedOut || changes.autoCheckin) updateCheckinAlert();
+  if (changes.redeemSignedOut || changes.autoEnabled) updateRedeemAlert();
 });
 
-$("version").textContent = `v${chrome.runtime.getManifest().version}`;
 $("logo").addEventListener("error", () => {
-  $("logo").src = "icon128.png"; // 官網圖示無法載入時改用插件圖示
+  $("logo").src = "icon128.png"; // 官網圖示無法載入時改用擴充功能圖示
 }, { once: true });
 ({ savedRole = null, notices = "all", showUid = false } = await store.get([
   "savedRole",
@@ -753,6 +835,8 @@ showLanguage();
 setInterval(showCountdown, 1000);
 setInterval(showNotes, 30 * 1000); // 推算樹脂與派遣，不會重新查詢
 fillRewards();
+loadLatestVersion();
+updateRedeemAlert();
 if (savedRole) loadNotes();
 loadCheckin();
 loadRoles().catch((error) => showMessage(pluginError(error)));

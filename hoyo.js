@@ -94,6 +94,15 @@ export async function getRoles() {
   }
 }
 
+/** 開著自動兌換，但兌換頁的登入已過期。 */
+export async function getRedeemAlert() {
+  const { redeemSignedOut, autoEnabled } = await chrome.storage.local.get([
+    "redeemSignedOut",
+    "autoEnabled",
+  ]);
+  return Boolean(redeemSignedOut && autoEnabled);
+}
+
 // 選過的 UID，最近的在前面。切換帳號後，就能找回那個帳號上次選的角色。
 async function getChosenUids() {
   const { chosenUids, lastUid } = await chrome.storage.local.get(["chosenUids", "lastUid"]);

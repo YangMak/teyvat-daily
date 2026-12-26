@@ -79,6 +79,19 @@ h1 {
   background: var(--tint);
   color: var(--accent-text);
   font-size: 12px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.badge:hover {
+  border-color: var(--accent-text);
+}
+
+.badge.new {
+  border-color: #ffc53d;
+  background: #ffc53d;
+  color: #2b1d00;
+  font-weight: 600;
 }
 
 /* 按鈕與欄位 */
@@ -120,6 +133,15 @@ button:disabled {
 
 .primary:hover:enabled {
   background: #5f27e6;
+}
+
+.primary.warn {
+  background: #ffc53d;
+  color: #2b1d00;
+}
+
+.primary.warn:hover:enabled {
+  background: #f5b82a;
 }
 
 .secondary {
@@ -192,6 +214,23 @@ select {
 .tabs button[aria-selected="true"] {
   background: var(--accent);
   color: #ffffff;
+}
+
+/* 需要使用者處理時的小圓點 */
+.tabs .alert {
+  position: relative;
+}
+
+.tabs .alert::after {
+  position: absolute;
+  top: 6px;
+  right: 10px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #ffc53d;
+  box-shadow: 0 0 0 1.5px light-dark(#7a5600, transparent);
+  content: "";
 }
 
 /* 帳號列：所有分頁共用 */

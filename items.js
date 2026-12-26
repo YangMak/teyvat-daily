@@ -1,4 +1,4 @@
-// 物品的繁中名稱與圖示，來自玩家維護的 Project Yatta。
+// 物品的繁中名稱與圖示，來自玩家維護的 Project Amber。
 const API = "https://gi.yatta.moe/api/v2";
 const ICONS = "https://gi.yatta.moe/assets/UI";
 
@@ -35,27 +35,22 @@ export function findItem(items, name) {
   return undefined;
 }
 
-async function getItems(lang, type) {
-  const response = await fetch(`${API}/${lang}/${type}`, {
+async function getItems(type) {
+  const response = await fetch(`${API}/cht/${type}`, {
     credentials: "omit",
     signal: AbortSignal.timeout(15000),
   });
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
-  return (await response.json()).data.items;
+  return Object.values((await response.json()).data.items);
 }
 
-/** 下載對照表：{ [英文名稱小寫]: [繁中名稱, 圖示檔名] } */
+/** 下載對照表：{ [英文名稱小寫]: [繁中名稱, 圖示檔名] }。繁中資料的 route 就是英文名稱。 */
 export async function fetchItems() {
-  const tables = await Promise.all(
-    ["material", "food"].map((type) =>
-      Promise.all([getItems("en", type), getItems("cht", type)]),
-    ),
-  );
   const items = {};
-  for (const [english, chinese] of tables) {
-    for (const [id, item] of Object.entries(english)) {
-      if (!item.name || !item.icon) continue;
-      items[normalize(item.name)] ??= [chinese[id]?.name || item.name, item.icon];
+  for (const table of await Promise.all(["material", "food"].map(getItems))) {
+    for (const { route, name, icon } of table) {
+      if (!route || !icon) continue;
+      items[normalize(route)] ??= [name || route, icon];
     }
   }
   return items;
