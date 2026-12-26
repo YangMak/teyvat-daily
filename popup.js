@@ -3,7 +3,15 @@ import { checkinPage, getCheckinAlert } from "./hoyolab.js";
 import { getLang, translate, translateAll } from "./i18n.js";
 import { findItem, itemIcon } from "./items.js";
 import { currentResin, NOTES_PAGE } from "./notes.js";
-import { ENKA_ACCESS, findCharacter, parseUid, pictureUrl, playerPage, regionOf } from "./players.js";
+import {
+  elementUrl,
+  ENKA_ACCESS,
+  findCharacter,
+  parseUid,
+  pictureUrl,
+  playerPage,
+  regionOf,
+} from "./players.js";
 
 const $ = (id) => document.getElementById(id);
 const store = chrome.storage.local;
@@ -27,6 +35,7 @@ let notesLoading = null; // 正在查詢的 UID
 let player = null; // 正在查看的玩家：{ data, error? }
 let playerMessage = null;
 let myPlayers = {}; // 自己的角色上次查到的資料
+let favorites = []; // 收藏的玩家，依顯示順序：{ data, remark, removed? }
 let characters = null; // 角色名稱與圖示的對照表
 let showUid = false; // 預設隱藏，避免截圖時不小心露出
 let notices = "all"; // 通知程度：all、minimal、off
@@ -226,6 +235,7 @@ async function roleChanged() {
   const role = currentRole();
   if (!$("panel-notes").hidden) loadNotes();
   showMyPlayer();
+  showPlayer();
   await Promise.all([role && store.set({ savedRole: role }), showHistory()]);
 }
 
@@ -665,16 +675,16 @@ $("notes-page").addEventListener("click", () => {
 // ---- 玩家 ----
 
 // 沒有頭像或無法載入時改用擴充功能圖示
-function showPicture(id, url) {
+function showPicture(image, url) {
   const src = url ?? "icon128.png";
-  if ($(id).getAttribute("src") !== src) $(id).src = src;
+  if (image.getAttribute("src") !== src) image.src = src;
 }
 for (const id of ["my-picture", "player-picture"]) {
-  $(id).addEventListener("error", () => showPicture(id, null));
+  $(id).addEventListener("error", () => showPicture($(id), null));
 }
 
 // 「冒險 60・世界 9」，數字用較明顯的顏色
-function showLevels(id, level, worldLevel) {
+function showLevels(element, level, worldLevel) {
   const parts = [["playerLevel", level], ["playerWorld", worldLevel]]
     .filter(([, value]) => value !== undefined)
     .map(([key, value]) => {
@@ -684,7 +694,7 @@ function showLevels(id, level, worldLevel) {
       part.append(`${t(key)} `, number);
       return part;
     });
-  $(id).replaceChildren(...parts);
+  element.replaceChildren(...parts);
 }
 
 function showMyPlayer() {
@@ -694,9 +704,243 @@ function showMyPlayer() {
   const saved = myPlayers[role.uid];
   $("my-name").textContent = role.nickname;
   $("my-server").textContent = t(role.region) ?? role.regionName;
-  showLevels("my-levels", role.level ?? saved?.level, saved?.worldLevel);
-  showPicture("my-picture", saved && pictureUrl(characters, saved.picture));
+  showLevels($("my-levels"), role.level ?? saved?.level, saved?.worldLevel);
+  showPicture($("my-picture"), saved && pictureUrl(characters, saved.picture));
 }
+
+// ---- 收藏的玩家 ----
+
+const FAVORITES_LIMIT = 30;
+const STAR = $("favorite").querySelector("svg");
+const GRIP = [4, 10, 16].flatMap((y) => [4, 10].map((x) => `M${x} ${y}h.01`)).join("");
+
+const isFavorite = (item) => Boolean(item) && !item.removed;
+const findFavorite = (uid) => favorites.find((item) => item.data.uid === uid);
+
+const saveFavorites = () =>
+  store.set({
+    favorites: favorites.filter(isFavorite).map(({ data, remark }) => ({ data, remark })),
+  });
+
+function showStar(button, active) {
+  button.setAttribute("aria-pressed", active);
+  button.title = t(active ? "unfavorite" : "favorite");
+  button.setAttribute("aria-label", button.title);
+}
+
+// 取消收藏後，離開分頁前仍留在清單上，可以連同備註一起恢復
+async function toggleFavorite(data) {
+  const item = findFavorite(data.uid);
+  if (isFavorite(item)) {
+    item.removed = true;
+  } else if (favorites.filter(isFavorite).length >= FAVORITES_LIMIT) {
+    return false;
+  } else if (item) {
+    delete item.removed;
+  } else {
+    favorites.unshift({ data, remark: "" });
+  }
+  showFavorites();
+  await saveFavorites();
+  return true;
+}
+
+function clearRemoved() {
+  favorites = favorites.filter(isFavorite);
+  showFavorites();
+}
+
+function favoriteRow(item) {
+  const { data, remark, removed } = item;
+  const row = document.createElement("div");
+  row.className = removed ? "favorite removed" : "favorite";
+  row.dataset.uid = data.uid;
+
+  const grip = document.createElement("button");
+  grip.type = "button";
+  grip.className = "grip";
+  grip.setAttribute("aria-label", t("reorder", { name: data.name }));
+  const dots = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  dots.setAttribute("viewBox", "0 0 14 20");
+  dots.setAttribute("aria-hidden", "true");
+  const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  path.setAttribute("d", GRIP);
+  dots.append(path);
+  grip.append(dots);
+  grip.addEventListener("pointerdown", (event) => startDrag(event, item, row));
+  grip.addEventListener("keydown", (event) => {
+    const step = { ArrowUp: -1, ArrowDown: 1 }[event.key];
+    if (!step) return;
+    event.preventDefault();
+    const index = favorites.indexOf(item);
+    moveFavorite(index, index + step);
+    favoriteElement(data.uid).querySelector(".grip").focus();
+  });
+
+  const open = document.createElement("button");
+  open.type = "button";
+  open.className = "player";
+  open.dataset.uid = data.uid;
+  const picture = document.createElement("img");
+  picture.alt = "";
+  picture.loading = "lazy";
+  picture.referrerPolicy = "no-referrer";
+  picture.addEventListener("error", () => showPicture(picture, null), { once: true });
+  showPicture(picture, pictureUrl(characters, data.picture));
+  // 上排：名字、等級；下排：備註、伺服器
+  const name = document.createElement("strong");
+  name.textContent = data.name;
+  const levels = document.createElement("span");
+  levels.className = "levels";
+  showLevels(levels, data.level, data.worldLevel);
+  const note = document.createElement("small");
+  note.className = "remark";
+  note.textContent = remark;
+  note.title = remark;
+  const server = document.createElement("small");
+  server.textContent = t(regionOf(data.uid));
+  const lines = document.createElement("span");
+  lines.className = "lines";
+  for (const pair of [[name, levels], [note, server]]) {
+    const line = document.createElement("span");
+    line.append(...pair);
+    lines.append(line);
+  }
+  open.append(picture, lines);
+  open.addEventListener("click", () => {
+    if (!$("player-search").disabled) openPlayer(data.uid, open);
+  });
+
+  const star = document.createElement("button");
+  star.type = "button";
+  star.className = "icon-button star";
+  star.append(STAR.cloneNode(true));
+  showStar(star, !removed);
+  star.addEventListener("click", async () => {
+    const changed = await toggleFavorite(data);
+    if (!changed) showPlayerMessage(FAVORITES_FULL);
+    favoriteElement(data.uid).querySelector(".star").focus();
+  });
+
+  row.append(grip, open, star);
+  return row;
+}
+
+const FAVORITES_FULL = {
+  status: "error",
+  key: "favoritesFull",
+  params: { limit: FAVORITES_LIMIT },
+};
+
+const favoriteElement = (uid) => $("favorites").querySelector(`.favorite[data-uid="${uid}"]`);
+
+function showFavorites() {
+  const { scrollTop } = $("favorites");
+  $("favorites").replaceChildren(...favorites.map(favoriteRow));
+  $("favorites").scrollTop = scrollTop;
+  $("favorites").hidden = !favorites.length;
+  $("favorites-title").hidden = !favorites.length;
+  $("player-intro").hidden = Boolean(favorites.length);
+  const count = favorites.filter(isFavorite).length;
+  $("favorites-count").textContent = `${count} / ${FAVORITES_LIMIT}`;
+}
+
+function moveFavorite(from, to) {
+  if (to < 0 || to >= favorites.length || to === from) return;
+  const [item] = favorites.splice(from, 1);
+  favorites.splice(to, 0, item);
+  showFavorites();
+  $("favorites-status").textContent = t("moved", { name: item.data.name, position: to + 1 });
+  saveFavorites();
+}
+
+// 拖曳左邊的把手，其他列會讓出放下的位置；靠近清單上下緣時自動捲動
+function startDrag(event, item, row) {
+  if (event.button !== 0) return;
+  event.preventDefault();
+  const list = $("favorites");
+  const grip = event.currentTarget;
+  const others = [...list.children].filter((other) => other !== row);
+  const from = favorites.indexOf(item);
+  const rowHeight = row.offsetHeight + parseFloat(getComputedStyle(list).rowGap);
+  list.classList.add("sorting");
+  row.classList.add("dragging");
+  const startY = event.clientY;
+  const startScroll = list.scrollTop;
+  const maxScroll = list.scrollHeight - list.clientHeight;
+  let pointerY = startY;
+  let to = from;
+  let frame = 0;
+
+  const update = () => {
+    const bounds = list.getBoundingClientRect();
+    const edge = pointerY < bounds.top + 20 ? -4 : pointerY > bounds.bottom - 20 ? 4 : 0;
+    list.scrollTop = Math.min(maxScroll, list.scrollTop + edge);
+    const y = pointerY - bounds.top + list.scrollTop;
+    to = others.filter((other) => other.offsetTop + other.offsetHeight / 2 < y).length;
+    // offsetTop 不受位移影響，讓位時不會反過來改變判斷
+    for (const [index, other] of others.entries()) {
+      const shift = index >= from && index < to ? -rowHeight : index < from && index >= to ? rowHeight : 0;
+      other.style.transform = shift ? `translateY(${shift}px)` : "";
+    }
+    const moved = pointerY - startY + list.scrollTop - startScroll;
+    const lowest = list.scrollHeight - row.offsetTop - row.offsetHeight;
+    row.style.transform = `translateY(${Math.min(lowest, Math.max(-row.offsetTop, moved))}px)`;
+    frame = requestAnimationFrame(update);
+  };
+  const move = ({ clientY }) => {
+    pointerY = clientY;
+  };
+  const stop = (drop) => {
+    cancelAnimationFrame(frame);
+    grip.removeEventListener("pointermove", move);
+    grip.removeEventListener("pointerup", finish);
+    grip.removeEventListener("lostpointercapture", cancel);
+    list.classList.remove("sorting");
+    row.classList.remove("dragging");
+    for (const element of [row, ...others]) element.style.transform = "";
+    if (drop) moveFavorite(from, to);
+  };
+  const finish = ({ clientY }) => {
+    pointerY = clientY;
+    cancelAnimationFrame(frame);
+    update();
+    stop(true);
+  };
+  const cancel = () => stop(false);
+  grip.setPointerCapture(event.pointerId);
+  grip.addEventListener("pointermove", move);
+  grip.addEventListener("pointerup", finish);
+  grip.addEventListener("lostpointercapture", cancel);
+  update();
+}
+
+// 玩家資料頁的星星與備註；自己的角色固定在清單上，不需要收藏
+function showFavoriteControls(message = null) {
+  const { data } = player;
+  const item = findFavorite(data.uid);
+  const mine = currentRole()?.uid === data.uid;
+  $("favorite").hidden = mine;
+  showStar($("favorite"), isFavorite(item));
+  $("remark").hidden = mine || !isFavorite(item);
+  if ($("remark").value !== (item?.remark ?? "")) $("remark").value = item?.remark ?? "";
+  $("remark-hint").hidden = mine || isFavorite(item);
+  $("remark-hint").textContent = message ? t(message.key, message.params) : t("remarkOffer");
+  $("remark-hint").className = message ? "bad" : "";
+}
+
+$("favorite").addEventListener("click", async () => {
+  const changed = await toggleFavorite(player.data);
+  showFavoriteControls(changed ? null : FAVORITES_FULL);
+});
+
+$("remark").addEventListener("input", () => {
+  findFavorite(player.data.uid).remark = $("remark").value.trim();
+  showFavorites();
+  saveFavorites();
+});
+
+// ---- 玩家資料 ----
 
 function showPlayerMessage(result) {
   playerMessage = result;
@@ -710,18 +954,43 @@ function showStat(id, value, note) {
   $(`${id}-note`).textContent = note ?? "";
 }
 
-function showcaseCard({ id, level }) {
+// 和遊戲的角色展示櫃一樣：左上角元素、左下角命之座、下方等級
+function showcaseCard({ id, level, element, constellation }) {
   const card = document.createElement("div");
   const found = findCharacter(characters, id);
+  const name = found?.[lang] ?? "";
+  card.className = found?.rank === 4 ? "character rare" : "character";
+  card.title = constellation ? `${name} ${t("constellation", { count: constellation })}` : name;
+
+  const portrait = document.createElement("div");
   const image = document.createElement("img");
-  image.alt = found?.[lang] ?? "";
-  image.title = image.alt;
+  image.alt = name;
   image.referrerPolicy = "no-referrer";
   image.addEventListener("error", () => (image.src = "icon128.png"), { once: true });
   image.src = found?.icon ?? "icon128.png";
+  portrait.append(image);
+
+  const elementIcon = elementUrl(element);
+  if (elementIcon) {
+    const icon = document.createElement("img");
+    icon.className = "element";
+    icon.alt = "";
+    icon.referrerPolicy = "no-referrer";
+    icon.addEventListener("error", () => icon.remove());
+    icon.src = elementIcon;
+    portrait.append(icon);
+  }
+  if (constellation) {
+    const badge = document.createElement("strong");
+    badge.className = constellation >= 6 ? "max" : "";
+    badge.textContent = constellation;
+    portrait.append(badge);
+  }
+
   const text = document.createElement("small");
+  text.className = level > 90 ? "beyond" : "";
   text.textContent = `Lv.${level}`;
-  card.append(image, text);
+  card.append(portrait, text);
   return card;
 }
 
@@ -735,8 +1004,8 @@ function showPlayer() {
   $("player-server").textContent = `UID ${showUid ? data.uid : "*****"} · ${t(regionOf(data.uid))}`;
   $("player-signature").textContent = data.signature;
   $("player-signature").title = data.signature;
-  showLevels("player-levels", data.level, data.worldLevel);
-  showPicture("player-picture", pictureUrl(characters, data.picture));
+  showLevels($("player-levels"), data.level, data.worldLevel);
+  showPicture($("player-picture"), pictureUrl(characters, data.picture));
 
   showStat("achievements", data.achievements?.toLocaleString("en-US"));
   showStat("abyss", abyss && `${abyss.floor}-${abyss.chamber}`, abyss && stars(abyss.stars));
@@ -753,7 +1022,9 @@ function showPlayer() {
   $("player-updated").textContent = error
     ? t(error.key, error.params)
     : t("updated", { time: formatDay(data.time) });
+  $("player-updated").title = $("player-updated").textContent;
   $("player-updated").className = error ? "bad" : "";
+  showFavoriteControls();
   $("player-page").href = playerPage(data.uid);
 }
 
@@ -777,15 +1048,22 @@ async function lookUpPlayer(uid, opener) {
   if (request !== playerRequest) return; // 期間已查詢其他玩家或離開分頁
   $("player-search").disabled = false;
 
-  // 查不到最新資料時，自己的角色改顯示上次的結果
+  // 查不到最新資料時，自己的角色和收藏的玩家改顯示上次的結果
+  const favorite = findFavorite(uid);
   const error = result.player ? null : (result.error ?? result);
-  const data = result.player ?? (mine ? myPlayers[uid] : null);
+  const data = result.player ?? (mine ? myPlayers[uid] : favorite?.data);
+  if (result.player && favorite) {
+    favorite.data = result.player;
+    saveFavorites();
+  }
   showMyPlayer();
+  showFavorites();
   showPlayerMessage(data ? null : error);
   if (!data) return;
   player = { data, error };
   showPlayer();
   openSheet($("player-sheet"), opener);
+  $("player-body").scrollTop = 0;
 }
 
 // 要求權限必須緊接在使用者的點擊之後。Chrome 的詢問視窗可能會關掉小視窗，
@@ -872,7 +1150,10 @@ for (const button of document.querySelectorAll(".open-sheet")) {
 for (const button of document.querySelectorAll(".close-sheet")) {
   button.addEventListener("click", () => {
     closeSheets();
-    sheetOpener.focus();
+    // 收藏清單更新後，原本的按鈕已經換成新的
+    const { uid } = sheetOpener.dataset;
+    const opener = sheetOpener.isConnected ? sheetOpener : favoriteElement(uid)?.querySelector(".player");
+    (opener ?? $("player-uid")).focus();
   });
 }
 
@@ -881,6 +1162,7 @@ function selectTab(selected) {
   playerRequest++; // 離開分頁後，還沒回來的查詢不再打開畫面
   $("player-search").disabled = false;
   if (playerMessage?.key === "playerLoading") showPlayerMessage(null);
+  clearRemoved();
   for (const tab of tabs) {
     const active = tab === selected;
     tab.setAttribute("aria-selected", active);
@@ -968,6 +1250,8 @@ function showLanguage() {
   $("code").placeholder = t("codeHint");
   $("player-uid").setAttribute("aria-label", t("playerHint"));
   $("player-uid").placeholder = t("playerHint");
+  $("remark").setAttribute("aria-label", t("remark"));
+  $("remark").placeholder = t("remarkHint");
 
   // 按鈕顯示要切換過去的語言，並用那個語言說明
   const [short, label, code] =
@@ -986,6 +1270,7 @@ function showLanguage() {
   showCheckin();
   showNotes();
   showMyPlayer();
+  showFavorites();
   showPlayerMessage(playerMessage);
   showPlayer();
   showHistory();
@@ -1018,7 +1303,8 @@ $("logo").addEventListener("error", () => {
   showUid = false,
   characters = null,
   myPlayers = {},
-} = await store.get(["savedRole", "notices", "showUid", "characters", "myPlayers"]));
+  favorites = [],
+} = await store.get(["savedRole", "notices", "showUid", "characters", "myPlayers", "favorites"]));
 showLanguage();
 setInterval(showCountdown, 1000);
 setInterval(showNotes, 30 * 1000); // 推算樹脂與派遣，不會重新查詢

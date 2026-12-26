@@ -54,7 +54,13 @@ function parse(uid, info, time) {
     },
     theater: info.theaterActIndex && { act: info.theaterActIndex, stars: info.theaterStarIndex },
     stygian: info.stygianIndex && { difficulty: info.stygianIndex, seconds: info.stygianSeconds },
-    showcase: (info.showAvatarInfoList ?? []).map(({ avatarId, level }) => ({ id: avatarId, level })),
+    // 沒有 talentLevel 代表 0 命，或玩家沒有公開命之座
+    showcase: (info.showAvatarInfoList ?? []).map((item) => ({
+      id: item.avatarId,
+      level: item.level,
+      element: item.energyType,
+      constellation: item.talentLevel,
+    })),
   };
 }
 
@@ -112,16 +118,16 @@ async function getJson(url) {
   return response.json();
 }
 
-/** 下載對照表：{ list: { [角色編號]: [中文, 英文, 圖示檔名] }, pictures: { [頭像編號]: 圖示檔名 } }。 */
+/** 下載對照表：{ list: { [角色編號]: [中文, 英文, 圖示檔名, 星級] }, pictures: { [頭像編號]: 圖示檔名 } }。 */
 export async function fetchCharacters() {
   const [characters, pictures] = await Promise.all([
     getJson(CHARACTERS),
     getJson(PICTURES).catch(() => ({})), // 只影響玩家頭像
   ]);
   const list = {};
-  for (const { id, name, route, icon } of Object.values(characters.data.items)) {
+  for (const { id, name, route, icon, rank } of Object.values(characters.data.items)) {
     const [key, element] = String(id).split("-"); // 旅行者每種元素各有一筆
-    list[key] ??= [name, element ? "Traveler" : route, icon];
+    list[key] ??= [name, element ? "Traveler" : route, icon, rank];
   }
   const icons = Object.entries(pictures).map(([id, { IconPath }]) => [
     id,
@@ -135,8 +141,14 @@ const iconUrl = (icon) => (icon ? `${ICONS}/${icon}.png` : null);
 /** 角色的名稱與圖示；對照表沒有時回傳 undefined。 */
 export function findCharacter(characters, id) {
   const found = characters?.list?.[id];
-  return found && { zh: found[0], en: found[1], icon: iconUrl(found[2]) };
+  return found && { zh: found[0], en: found[1], icon: iconUrl(found[2]), rank: found[3] };
 }
+
+const ELEMENTS = { 1: "Fire", 2: "Water", 3: "Grass", 4: "Electric", 5: "Ice", 7: "Wind", 8: "Rock" };
+
+/** 元素圖示的網址；沒有元素（例如還沒共鳴的旅行者）時回傳 null。 */
+export const elementUrl = (element) =>
+  iconUrl(ELEMENTS[element] && `UI_Buff_Element_${ELEMENTS[element]}`);
 
 /** 玩家頭像的網址；找不到時回傳 null。 */
 export function pictureUrl(characters, { character, id } = {}) {

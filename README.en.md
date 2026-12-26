@@ -1,4 +1,4 @@
-# Teyvat Daily
+# <img src="icon128.png" width="36" align="absmiddle" alt="" /> Teyvat Daily
 
 [中文](README.md) | English
 
@@ -18,7 +18,8 @@ Formerly "Genshin Code Redeemer", renamed in v0.7.0.
 - **Manual redeem**: paste a code or an official redeem link
 - **Switching accounts**: opens the official pages so you can sign in to another account, and remembers the character you last chose for each one
 - **Redeem history**: shows the results for the selected character, with the items, amounts and icons you received
-- **Player lookup**: enter a UID to see a player's public level, achievements, Spiral Abyss, Imaginarium Theater, Stygian Onslaught and showcased characters, or open them on Enka.Network
+- **Player lookup**: enter a UID to see a player's public level, achievements, Spiral Abyss, Imaginarium Theater, Stygian Onslaught and showcased characters with their levels, constellations and elements, or open them on Enka.Network
+- **Favorite players**: click the star to save up to 30 players, add a note to each, and drag to reorder them
 - **Hidden UID**: shown as `*****` by default. Use the eye icon to switch
 - **No repeat attempts**: codes that are already redeemed, expired or invalid are remembered and not tried again
 - **Icon alert**: when the sign-in for auto check-in or auto redeem has expired, or check-in needs human verification, a "!" appears on the toolbar icon and a dot on the matching tab
@@ -42,7 +43,7 @@ Only the global version (HoYoverse accounts) is supported. Mainland China server
 
 | Players | Player |
 |:---:|:---:|
-| <img src="docs/players-en.png" width="320" alt="Players tab with a UID field and your own character and levels" /> | <img src="docs/player-en.png" width="320" alt="A player's levels, achievements, Spiral Abyss, Theater, Stygian and showcased characters" /> |
+| <img src="docs/players-en.png" width="320" alt="Players tab with a UID field, your own character, and favorite players with notes" /> | <img src="docs/player-en.png" width="320" alt="A player's star button, levels, achievements, Spiral Abyss, Theater, Stygian, showcased characters and note field" /> |
 
 Code rewards are sent to your in-game mail:
 
@@ -91,6 +92,13 @@ On your first lookup, Chrome asks to allow access to `enka.network`. If the popu
 
 For showcased characters to appear, the player must make their Character Showcase public in the game. Anything that isn't shared or hasn't been played shows as "—".
 
+Click the star at the top right of a player's details to add them to your favorites. You can then write a note of up to 20 characters at the bottom. In the list:
+
+- Drag the dots on the left to reorder players, or select the dots and press the up and down arrow keys.
+- Click the star again to remove a player. Until you leave the Players tab or close the popup, clicking it once more brings the player and note back.
+
+The list shows the results of the last lookup. Click a player to update them.
+
 ### Updating
 
 The extension does not update itself. When **Update** appears next to the version number:
@@ -102,7 +110,7 @@ The extension does not update itself. When **Update** appears next to the versio
 <img src="docs/reload-en.png" width="416" alt="The extension's card on Chrome's extensions page, with the reload button at the bottom right circled in yellow" />
 
 > [!WARNING]
-> Don't click **Remove**, which deletes your redeem history and settings.
+> Don't click **Remove**, which deletes your redeem history, favorite players and settings.
 >
 > When you update from v0.6.1 or earlier, Chrome treats the new version as a separate extension. Your redeem history and settings start over, so turn auto redeem on again. The old extension is turned off and can be removed. From v0.7.0 the extension ID is fixed, so later updates and folder changes keep everything.
 
@@ -126,8 +134,8 @@ The extension does not update itself. When **Update** appears next to the versio
 
 - The extension never reads or stores your password or the contents of your cookies. Your browser attaches your sign-in to requests, and only to those sent to HoYoverse, including HoYoLAB.
 - Your character's UID is sent to HoYoverse only when redeeming and looking up notes. Codes are sent only when redeeming.
-- Looking up a player sends that UID to Enka.Network, without your sign-in. This happens only when you click **Look up** or your own character, never in the background.
-- Your history, settings and your own character's lookup results stay on your computer. There is no tracking or analytics. Other players' data is kept only until Chrome closes.
+- Looking up a player sends that UID to Enka.Network, without your sign-in. This happens only when you click **Look up**, your own character or a favorite player, never in the background.
+- Your history, settings, your own character's lookup results, and your favorite players and notes stay on your computer. There is no tracking or analytics. Data for players you haven't added to favorites is kept only until Chrome closes.
 - Other third-party sites are used only to download public data. As with any website you visit, they can see your IP address.
 
 ### Sites it connects to
@@ -152,7 +160,7 @@ The extension does not update itself. When **Update** appears next to the versio
 
 | Permission | Purpose |
 |---|---|
-| `storage` | Saves settings, history, and item and character names |
+| `storage` | Saves settings, history, favorite players, and item and character names |
 | `alarms` | Checks in and looks for new codes on a schedule |
 | `notifications` | Shows desktop notifications |
 | `declarativeNetRequestWithHostAccess` | Tells Enka this tool's name and version when looking up players, as Enka asks. It doesn't affect the pages you visit |

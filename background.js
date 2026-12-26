@@ -26,6 +26,7 @@ const MINUTE_MS = 60 * 1000;
 const NOTES_CACHE_MS = 5 * MINUTE_MS;
 const HOUR_MS = 60 * MINUTE_MS;
 const PLAYERS_LIMIT = 30; // 暫存幾位查過的玩家
+const CHARACTERS_VERSION = 2; // 對照表的格式，2 起包含星級
 
 const CHECKIN_ALARM = "auto-checkin";
 const BADGE_ALARM = "clear-badge";
@@ -382,10 +383,13 @@ async function loadNotes({ role, refresh }) {
 // 只有遇到對照表沒有的角色才下載，一天最多一次。只影響名稱與圖示，失敗時仍顯示其他資料
 async function updateCharacters(player) {
   const { characters } = await store.get("characters");
-  if (!isMissing(characters, player)) return;
-  if (Math.abs(Date.now() - (characters?.time ?? 0)) < DAY_MS) return;
+  if (characters?.version === CHARACTERS_VERSION) {
+    if (!isMissing(characters, player)) return;
+    if (Math.abs(Date.now() - characters.time) < DAY_MS) return;
+  }
   try {
-    await store.set({ characters: { ...(await fetchCharacters()), time: Date.now() } });
+    const table = { ...(await fetchCharacters()), version: CHARACTERS_VERSION, time: Date.now() };
+    await store.set({ characters: table });
   } catch (error) {
     console.warn("無法更新角色對照表", error);
   }

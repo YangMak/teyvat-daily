@@ -178,6 +178,7 @@ button:disabled {
 
 #code,
 #player-uid,
+#remark,
 select {
   width: 100%;
   min-width: 0;
@@ -189,7 +190,8 @@ select {
 }
 
 #code::placeholder,
-#player-uid::placeholder {
+#player-uid::placeholder,
+#remark::placeholder {
   color: var(--muted);
   opacity: 1;
 }
@@ -242,7 +244,7 @@ select {
 .account-bar {
   display: grid;
   grid-template-columns: auto 1fr auto;
-  gap: 4px 10px;
+  gap: 0 10px;
   align-items: center;
   padding: 8px 16px;
   border-bottom: 1px solid var(--line);
@@ -266,8 +268,10 @@ select {
   display: flex;
   gap: 0 5px;
   align-items: baseline;
+  padding-left: 10px; /* 對齊選擇框內的文字 */
   color: var(--muted);
   font-size: 12px;
+  line-height: 20px;
   white-space: nowrap;
 }
 
@@ -290,7 +294,7 @@ select {
 }
 
 #uid-toggle {
-  min-height: 24px;
+  min-height: 20px;
 }
 
 main {
@@ -298,7 +302,7 @@ main {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  min-height: 356px;
+  min-height: 362px;
   padding: 14px 16px;
 }
 
@@ -523,7 +527,7 @@ form {
 /* 即時便箋 */
 
 #panel-notes {
-  height: 356px;
+  height: 362px;
   gap: 6px;
   padding: 8px 16px;
 }
@@ -686,7 +690,168 @@ form {
 /* 玩家 */
 
 #panel-players {
-  height: 356px;
+  height: 362px;
+  gap: 7px;
+}
+
+/* 和收藏的玩家對齊：左右空出把手和星星的寬度 */
+#my-player {
+  flex: none;
+  height: 58px;
+  padding: 0 32px 0 28px;
+}
+
+/* 負邊距讓標籤的外框不會撐高這一行 */
+#my-player .badge {
+  margin: -2px 0;
+  padding: 0 8px;
+  font-size: 11px;
+  line-height: 16px;
+}
+
+/* 收藏的玩家 */
+
+.list-title {
+  display: flex;
+  justify-content: space-between;
+  margin: 2px 2px -2px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.list-title span:first-child {
+  font-weight: 600;
+}
+
+#favorites {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+  margin-right: -11px;
+  overflow-y: auto;
+}
+
+/* 高度剛好讓畫面放下三位 */
+.favorite {
+  display: flex;
+  flex: none;
+  align-items: center;
+  height: 58px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: var(--bar);
+}
+
+.favorite .player {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.favorite:hover {
+  background: var(--tint);
+}
+
+.favorite.removed .player {
+  opacity: 0.45;
+}
+
+#my-player img,
+.favorite img {
+  width: 44px;
+  height: 44px;
+}
+
+.lines {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+}
+
+.lines > span {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.lines strong,
+.lines small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lines small {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.lines .remark {
+  color: var(--text);
+}
+
+.lines .remark + small {
+  flex: none;
+}
+
+.grip {
+  align-self: stretch;
+  padding: 0 4px 0 8px;
+  color: var(--muted);
+  cursor: grab;
+  touch-action: none;
+}
+
+.grip svg {
+  width: 14px;
+  height: 20px;
+  stroke-width: 3.4;
+}
+
+.favorite.dragging {
+  position: relative;
+  z-index: 1;
+  border-color: var(--accent-text);
+  background: var(--tint);
+  box-shadow: 0 6px 16px rgb(0 0 0 / 40%);
+}
+
+.dragging .grip {
+  cursor: grabbing;
+}
+
+.sorting .favorite:not(.dragging) {
+  transition: transform 0.15s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sorting .favorite:not(.dragging) {
+    transition: none;
+  }
+}
+
+.star[aria-pressed="true"] {
+  color: light-dark(#e09b00, #ffc53d);
+}
+
+.star[aria-pressed="true"] svg {
+  fill: currentColor;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 
 .player,
@@ -710,8 +875,7 @@ form {
 }
 
 .player img,
-.profile img,
-#showcase img {
+.profile img {
   flex: none;
   border-radius: 50%;
   background: light-dark(#dcd3f5, #33294f);
@@ -751,15 +915,6 @@ form {
   font-weight: 600;
 }
 
-.me {
-  padding: 0 8px;
-  border-radius: 999px;
-  background: var(--accent);
-  color: #ffffff;
-  font-size: 12px;
-  font-weight: 600;
-}
-
 .intro {
   margin: auto;
   color: var(--muted);
@@ -773,7 +928,7 @@ form {
 
 .profile {
   gap: 12px;
-  padding: 8px 16px;
+  padding: 5px 16px;
 }
 
 .profile .who strong {
@@ -808,17 +963,30 @@ form {
 
 #showcase {
   display: grid;
-  flex: 1;
   grid-template-columns: repeat(4, 1fr);
-  gap: 4px;
-  align-content: start;
-  min-height: 0;
-  margin-top: 8px;
-  padding: 0 16px;
-  overflow-y: auto;
+  gap: 7px;
+  padding: 7px 16px 0;
   color: var(--muted);
   font-size: 13px;
   text-align: center;
+}
+
+/* 只捲動中間的資料，標題列和下方的按鈕固定 */
+#player-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+/* 右邊留給捲軸，讓內容和下方的按鈕對齊 */
+#player-body > * {
+  padding-right: 5px;
+}
+
+#player-body,
+#favorites {
+  scrollbar-width: thin;
+  scrollbar-gutter: stable;
 }
 
 #showcase.empty {
@@ -826,21 +994,91 @@ form {
   padding-top: 40px;
 }
 
-#showcase img {
-  display: block;
-  width: 40px;
-  height: 40px;
-  margin: 0 auto;
+.character {
+  overflow: hidden;
+  border-radius: 6px;
+  background: light-dark(#e9e5dc, #2a2a30);
 }
 
-#showcase small {
+.character div {
+  position: relative;
+  overflow: hidden;
+  border-radius: 0 0 12px 0;
+  background: linear-gradient(#b27c46, #d59445);
+}
+
+.character.rare div {
+  background: linear-gradient(#6b5b95, #a37fc4);
+}
+
+.character img {
   display: block;
-  font-size: 11px;
-  line-height: 1.3;
+  width: 100%;
+  aspect-ratio: 1;
+}
+
+.character .element {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+}
+
+.character strong {
+  position: absolute;
+  bottom: 3px;
+  left: 3px;
+  min-width: 18px;
+  border-radius: 3px;
+  background: rgb(0 0 0 / 62%);
+  color: #ffffff;
+  font-size: 14px;
+  line-height: 18px;
+}
+
+.character .max {
+  background: #fcd050;
+  color: #8e5a0c;
+}
+
+.character small {
+  display: block;
+  padding: 3px 0 4px;
+  color: light-dark(#4b4a58, #e8e6ee);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.character .beyond {
+  color: light-dark(#a0504f, #ff9b93);
 }
 
 .sheet .updated {
   padding: 8px 16px;
+}
+
+#player-updated {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#player-updated.bad {
+  color: var(--bad);
+}
+
+#remark {
+  flex: 1;
+  min-height: 30px;
+  padding: 3px 10px;
+  color: var(--text);
+  font-size: 13px;
 }
 
 #player-page {

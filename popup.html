@@ -211,16 +211,27 @@
       <p id="player-message" role="status" hidden></p>
 
       <button id="my-player" type="button" class="player" hidden>
-        <img id="my-picture" alt="" width="40" height="40" referrerpolicy="no-referrer" />
-        <span class="who">
-          <strong id="my-name"></strong>
-          <small id="my-server"></small>
+        <img id="my-picture" alt="" width="44" height="44" referrerpolicy="no-referrer" />
+        <span class="lines">
+          <span>
+            <strong id="my-name"></strong>
+            <span id="my-levels" class="levels"></span>
+          </span>
+          <span>
+            <span class="badge" data-text="playerMe"></span>
+            <small id="my-server"></small>
+          </span>
         </span>
-        <span id="my-levels" class="levels"></span>
-        <span class="me" data-text="playerMe"></span>
       </button>
 
-      <p class="intro">
+      <div id="favorites-title" class="list-title" hidden>
+        <span data-text="favorites"></span>
+        <span id="favorites-count"></span>
+      </div>
+      <div id="favorites" hidden></div>
+      <p id="favorites-status" class="visually-hidden" role="status"></p>
+
+      <p id="player-intro" class="intro">
         <span data-text="playerIntro"></span>
         <span id="player-access" data-text="playerAccess" hidden></span>
       </p>
@@ -229,44 +240,51 @@
       <section id="player-sheet" class="sheet" aria-labelledby="player-sheet-title" hidden>
         <header>
           <h2 id="player-sheet-title" data-text="playerInfo"></h2>
+          <small id="player-updated" role="status"></small>
+          <button id="favorite" type="button" class="icon-button star">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.8 5.8 6.2.9-4.5 4.4 1.1 6.3-5.6-3-5.6 3 1.1-6.3L3 9.7l6.2-.9z" /></svg>
+          </button>
           <button type="button" class="icon-button close-sheet">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
           </button>
         </header>
-        <div class="profile">
-          <img id="player-picture" alt="" width="52" height="52" referrerpolicy="no-referrer" />
-          <div class="who">
-            <strong id="player-name"></strong>
-            <small id="player-server"></small>
-            <small id="player-signature"></small>
+        <div id="player-body">
+          <div class="profile">
+            <img id="player-picture" alt="" width="52" height="52" referrerpolicy="no-referrer" />
+            <div class="who">
+              <strong id="player-name"></strong>
+              <small id="player-server"></small>
+              <small id="player-signature"></small>
+            </div>
+            <span id="player-levels" class="levels"></span>
           </div>
-          <span id="player-levels" class="levels"></span>
+          <div class="stats">
+            <div>
+              <small data-text="achievements"></small>
+              <strong id="achievements"></strong>
+              <small id="achievements-note"></small>
+            </div>
+            <div>
+              <small data-text="abyss"></small>
+              <strong id="abyss"></strong>
+              <small id="abyss-note"></small>
+            </div>
+            <div>
+              <small data-text="theater"></small>
+              <strong id="theater"></strong>
+              <small id="theater-note"></small>
+            </div>
+            <div>
+              <small data-text="stygian"></small>
+              <strong id="stygian"></strong>
+              <small id="stygian-note"></small>
+            </div>
+          </div>
+          <div id="showcase"></div>
         </div>
-        <div class="stats">
-          <div>
-            <small data-text="achievements"></small>
-            <strong id="achievements"></strong>
-            <small id="achievements-note"></small>
-          </div>
-          <div>
-            <small data-text="abyss"></small>
-            <strong id="abyss"></strong>
-            <small id="abyss-note"></small>
-          </div>
-          <div>
-            <small data-text="theater"></small>
-            <strong id="theater"></strong>
-            <small id="theater-note"></small>
-          </div>
-          <div>
-            <small data-text="stygian"></small>
-            <strong id="stygian"></strong>
-            <small id="stygian-note"></small>
-          </div>
-        </div>
-        <div id="showcase"></div>
         <div class="updated">
-          <span id="player-updated" role="status"></span>
+          <span id="remark-hint" role="status"></span>
+          <input id="remark" maxlength="20" autocomplete="off" />
           <a id="player-page" class="secondary" target="_blank" rel="noreferrer">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6" /></svg>
             <span data-text="playerOpen"></span>
