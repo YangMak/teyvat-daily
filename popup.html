@@ -33,6 +33,10 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7C9 7 7 6 7 4.5S10.5 2.5 12 7c1.5-4.5 5-4 5-2.5S15 7 12 7z" /></svg>
         <span data-text="tabRedeem"></span>
       </button>
+      <button id="tab-players" type="button" role="tab" aria-controls="panel-players" aria-selected="false" tabindex="-1">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4" /><path d="M2 21c0-4 3-7 7-7s7 3 7 7M16 4.5a4 4 0 0 1 0 7M18.5 15c2 1 3.5 3 3.5 6" /></svg>
+        <span data-text="tabPlayers"></span>
+      </button>
     </div>
 
     <section class="account-bar">
@@ -196,6 +200,78 @@
           </button>
         </header>
         <ul id="history"></ul>
+      </section>
+    </main>
+
+    <main id="panel-players" role="tabpanel" aria-labelledby="tab-players" hidden>
+      <form id="player-form">
+        <input id="player-uid" autocomplete="off" spellcheck="false" />
+        <button id="player-search" type="submit" class="secondary" data-text="playerSearch"></button>
+      </form>
+      <p id="player-message" role="status" hidden></p>
+
+      <button id="my-player" type="button" class="player" hidden>
+        <img id="my-picture" alt="" width="40" height="40" referrerpolicy="no-referrer" />
+        <span class="who">
+          <strong id="my-name"></strong>
+          <small id="my-server"></small>
+        </span>
+        <span id="my-levels" class="levels"></span>
+        <span class="me" data-text="playerMe"></span>
+      </button>
+
+      <p class="intro">
+        <span data-text="playerIntro"></span>
+        <span id="player-access" data-text="playerAccess" hidden></span>
+      </p>
+      <p class="note" data-text="playerSource"></p>
+
+      <section id="player-sheet" class="sheet" aria-labelledby="player-sheet-title" hidden>
+        <header>
+          <h2 id="player-sheet-title" data-text="playerInfo"></h2>
+          <button type="button" class="icon-button close-sheet">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+          </button>
+        </header>
+        <div class="profile">
+          <img id="player-picture" alt="" width="52" height="52" referrerpolicy="no-referrer" />
+          <div class="who">
+            <strong id="player-name"></strong>
+            <small id="player-server"></small>
+            <small id="player-signature"></small>
+          </div>
+          <span id="player-levels" class="levels"></span>
+        </div>
+        <div class="stats">
+          <div>
+            <small data-text="achievements"></small>
+            <strong id="achievements"></strong>
+            <small id="achievements-note"></small>
+          </div>
+          <div>
+            <small data-text="abyss"></small>
+            <strong id="abyss"></strong>
+            <small id="abyss-note"></small>
+          </div>
+          <div>
+            <small data-text="theater"></small>
+            <strong id="theater"></strong>
+            <small id="theater-note"></small>
+          </div>
+          <div>
+            <small data-text="stygian"></small>
+            <strong id="stygian"></strong>
+            <small id="stygian-note"></small>
+          </div>
+        </div>
+        <div id="showcase"></div>
+        <div class="updated">
+          <span id="player-updated" role="status"></span>
+          <a id="player-page" class="secondary" target="_blank" rel="noreferrer">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6" /></svg>
+            <span data-text="playerOpen"></span>
+          </a>
+        </div>
       </section>
     </main>
 

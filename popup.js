@@ -3,6 +3,7 @@ import { checkinPage, getCheckinAlert } from "./hoyolab.js";
 import { getLang, translate, translateAll } from "./i18n.js";
 import { findItem, itemIcon } from "./items.js";
 import { currentResin, NOTES_PAGE } from "./notes.js";
+import { ENKA_ACCESS, findCharacter, parseUid, pictureUrl, playerPage, regionOf } from "./players.js";
 
 const $ = (id) => document.getElementById(id);
 const store = chrome.storage.local;
@@ -23,6 +24,10 @@ let checkinAlert = null; // 簽到需要使用者處理的原因：captcha、log
 let autoCheckingIn = false;
 let notes = null; // 即時便箋：{ uid, notes?, error? }
 let notesLoading = null; // 正在查詢的 UID
+let player = null; // 正在查看的玩家：{ data, error? }
+let playerMessage = null;
+let myPlayers = {}; // 自己的角色上次查到的資料
+let characters = null; // 角色名稱與圖示的對照表
 let showUid = false; // 預設隱藏，避免截圖時不小心露出
 let notices = "all"; // 通知程度：all、minimal、off
 let latestVersion = null; // GitHub 上最新的版本
@@ -212,6 +217,7 @@ $("uid-toggle").addEventListener("click", async () => {
   showUid = !showUid;
   showUidState();
   showRoles(roles ? $("role").value : "");
+  showPlayer();
   await store.set({ showUid });
 });
 
@@ -219,6 +225,7 @@ $("uid-toggle").addEventListener("click", async () => {
 async function roleChanged() {
   const role = currentRole();
   if (!$("panel-notes").hidden) loadNotes();
+  showMyPlayer();
   await Promise.all([role && store.set({ savedRole: role }), showHistory()]);
 }
 
@@ -655,6 +662,173 @@ $("notes-page").addEventListener("click", () => {
   chrome.tabs.create({ url: urls[$("notes-page").value] });
 });
 
+// ---- 玩家 ----
+
+// 沒有頭像或無法載入時改用擴充功能圖示
+function showPicture(id, url) {
+  const src = url ?? "icon128.png";
+  if ($(id).getAttribute("src") !== src) $(id).src = src;
+}
+for (const id of ["my-picture", "player-picture"]) {
+  $(id).addEventListener("error", () => showPicture(id, null));
+}
+
+// 「冒險 60・世界 9」，數字用較明顯的顏色
+function showLevels(id, level, worldLevel) {
+  const parts = [["playerLevel", level], ["playerWorld", worldLevel]]
+    .filter(([, value]) => value !== undefined)
+    .map(([key, value]) => {
+      const part = document.createElement("span");
+      const number = document.createElement("strong");
+      number.textContent = value;
+      part.append(`${t(key)} `, number);
+      return part;
+    });
+  $(id).replaceChildren(...parts);
+}
+
+function showMyPlayer() {
+  const role = currentRole();
+  $("my-player").hidden = !role;
+  if (!role) return;
+  const saved = myPlayers[role.uid];
+  $("my-name").textContent = role.nickname;
+  $("my-server").textContent = t(role.region) ?? role.regionName;
+  showLevels("my-levels", role.level ?? saved?.level, saved?.worldLevel);
+  showPicture("my-picture", saved && pictureUrl(characters, saved.picture));
+}
+
+function showPlayerMessage(result) {
+  playerMessage = result;
+  $("player-message").hidden = !result;
+  $("player-message").textContent = result ? t(result.key, result.params) : "";
+  $("player-message").className = result?.status ? "bad" : "";
+}
+
+function showStat(id, value, note) {
+  $(id).textContent = value ?? "—";
+  $(`${id}-note`).textContent = note ?? "";
+}
+
+function showcaseCard({ id, level }) {
+  const card = document.createElement("div");
+  const found = findCharacter(characters, id);
+  const image = document.createElement("img");
+  image.alt = found?.[lang] ?? "";
+  image.title = image.alt;
+  image.referrerPolicy = "no-referrer";
+  image.addEventListener("error", () => (image.src = "icon128.png"), { once: true });
+  image.src = found?.icon ?? "icon128.png";
+  const text = document.createElement("small");
+  text.textContent = `Lv.${level}`;
+  card.append(image, text);
+  return card;
+}
+
+function showPlayer() {
+  if (!player) return;
+  const { data, error } = player;
+  const { abyss, theater, stygian, showcase } = data;
+  const stars = (count) => (count === undefined ? "" : `★ ${count}`);
+  $("player-name").textContent = data.name;
+  $("player-name").title = data.name;
+  $("player-server").textContent = `UID ${showUid ? data.uid : "*****"} · ${t(regionOf(data.uid))}`;
+  $("player-signature").textContent = data.signature;
+  $("player-signature").title = data.signature;
+  showLevels("player-levels", data.level, data.worldLevel);
+  showPicture("player-picture", pictureUrl(characters, data.picture));
+
+  showStat("achievements", data.achievements?.toLocaleString("en-US"));
+  showStat("abyss", abyss && `${abyss.floor}-${abyss.chamber}`, abyss && stars(abyss.stars));
+  showStat("theater", theater && t("theaterAct", theater), theater && stars(theater.stars));
+  showStat(
+    "stygian",
+    stygian && t("stygianLevel", stygian),
+    stygian?.seconds === undefined ? "" : t("seconds", stygian),
+  );
+
+  $("showcase").replaceChildren(...showcase.map(showcaseCard));
+  if (!showcase.length) $("showcase").textContent = t("playerNoShowcase");
+  $("showcase").classList.toggle("empty", !showcase.length);
+  $("player-updated").textContent = error
+    ? t(error.key, error.params)
+    : t("updated", { time: formatDay(data.time) });
+  $("player-updated").className = error ? "bad" : "";
+  $("player-page").href = playerPage(data.uid);
+}
+
+async function showPlayerAccess() {
+  $("player-access").hidden = await chrome.permissions.contains(ENKA_ACCESS);
+}
+
+let playerRequest = 0;
+async function lookUpPlayer(uid, opener) {
+  const request = ++playerRequest;
+  const mine = currentRole()?.uid === uid;
+  $("player-search").disabled = true;
+  showPlayerMessage({ key: "playerLoading" });
+  let result;
+  try {
+    result = await chrome.runtime.sendMessage({ type: "player", uid, mine });
+  } catch (error) {
+    result = { error: pluginError(error) };
+  }
+  ({ characters = null, myPlayers = {} } = await store.get(["characters", "myPlayers"]));
+  if (request !== playerRequest) return; // 期間已查詢其他玩家或離開分頁
+  $("player-search").disabled = false;
+
+  // 查不到最新資料時，自己的角色改顯示上次的結果
+  const error = result.player ? null : (result.error ?? result);
+  const data = result.player ?? (mine ? myPlayers[uid] : null);
+  showMyPlayer();
+  showPlayerMessage(data ? null : error);
+  if (!data) return;
+  player = { data, error };
+  showPlayer();
+  openSheet($("player-sheet"), opener);
+}
+
+// 要求權限必須緊接在使用者的點擊之後。Chrome 的詢問視窗可能會關掉小視窗，
+// 先記下要查的 UID，重新打開後就能接著查
+async function openPlayer(uid, opener) {
+  const asked = chrome.permissions.request(ENKA_ACCESS);
+  const request = ++playerRequest;
+  $("player-search").disabled = true;
+  showPlayerMessage({ key: "playerLoading" });
+  await chrome.storage.session.set({ pendingPlayer: { uid, time: Date.now() } });
+  const allowed = await asked.catch(() => false);
+  await chrome.storage.session.remove("pendingPlayer");
+  showPlayerAccess();
+  if (request !== playerRequest) return; // 詢問期間已離開分頁
+  if (allowed) {
+    await lookUpPlayer(uid, opener);
+  } else {
+    $("player-search").disabled = false;
+    showPlayerMessage({ status: "error", key: "playerDenied" });
+  }
+}
+
+async function resumePlayer() {
+  const { pendingPlayer } = await chrome.storage.session.get("pendingPlayer");
+  if (!pendingPlayer) return;
+  await chrome.storage.session.remove("pendingPlayer");
+  const recent = Date.now() - pendingPlayer.time < 2 * 60 * 1000;
+  if (!recent || !(await chrome.permissions.contains(ENKA_ACCESS))) return;
+  selectTab($("tab-players"));
+  await lookUpPlayer(pendingPlayer.uid, $("player-uid"));
+}
+
+$("player-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  if ($("player-search").disabled) return;
+  const uid = parseUid($("player-uid").value);
+  if (uid) openPlayer(uid, $("player-uid"));
+  else showPlayerMessage({ status: "error", key: "playerBadUid" });
+});
+$("my-player").addEventListener("click", () => {
+  if (!$("player-search").disabled) openPlayer(currentRole().uid, $("my-player"));
+});
+
 // ---- 通知 ----
 
 const noticeButtons = [...$("notices-menu").querySelectorAll("button")];
@@ -678,28 +852,35 @@ for (const button of noticeButtons) {
 
 // ---- 分頁、語言與亮／暗模式 ----
 
-const tabs = [$("tab-notes"), $("tab-checkin"), $("tab-redeem")];
+const tabs = [$("tab-notes"), $("tab-checkin"), $("tab-redeem"), $("tab-players")];
 
-// 紀錄蓋在分頁上方，關閉後回到打開它的按鈕
+// 紀錄和玩家資料蓋在分頁上方，關閉後回到打開它的按鈕
+let sheetOpener = null;
+function openSheet(sheet, opener) {
+  sheet.hidden = false;
+  sheetOpener = opener;
+  sheet.querySelector(".close-sheet").focus();
+}
+
 function closeSheets() {
   for (const sheet of document.querySelectorAll(".sheet")) sheet.hidden = true;
 }
 
 for (const button of document.querySelectorAll(".open-sheet")) {
-  const sheet = $(button.getAttribute("aria-controls"));
-  const close = sheet.querySelector(".close-sheet");
+  button.addEventListener("click", () => openSheet($(button.getAttribute("aria-controls")), button));
+}
+for (const button of document.querySelectorAll(".close-sheet")) {
   button.addEventListener("click", () => {
-    sheet.hidden = false;
-    close.focus();
-  });
-  close.addEventListener("click", () => {
     closeSheets();
-    button.focus();
+    sheetOpener.focus();
   });
 }
 
 function selectTab(selected) {
   closeSheets();
+  playerRequest++; // 離開分頁後，還沒回來的查詢不再打開畫面
+  $("player-search").disabled = false;
+  if (playerMessage?.key === "playerLoading") showPlayerMessage(null);
   for (const tab of tabs) {
     const active = tab === selected;
     tab.setAttribute("aria-selected", active);
@@ -785,6 +966,8 @@ function showLanguage() {
   }
   $("code").setAttribute("aria-label", t("codeHint"));
   $("code").placeholder = t("codeHint");
+  $("player-uid").setAttribute("aria-label", t("playerHint"));
+  $("player-uid").placeholder = t("playerHint");
 
   // 按鈕顯示要切換過去的語言，並用那個語言說明
   const [short, label, code] =
@@ -802,6 +985,9 @@ function showLanguage() {
   showMessage(message);
   showCheckin();
   showNotes();
+  showMyPlayer();
+  showPlayerMessage(playerMessage);
+  showPlayer();
   showHistory();
   showAuto();
 }
@@ -826,17 +1012,21 @@ chrome.storage.onChanged.addListener((changes) => {
 $("logo").addEventListener("error", () => {
   $("logo").src = "icon128.png"; // 官網圖示無法載入時改用擴充功能圖示
 }, { once: true });
-({ savedRole = null, notices = "all", showUid = false } = await store.get([
-  "savedRole",
-  "notices",
-  "showUid",
-]));
+({
+  savedRole = null,
+  notices = "all",
+  showUid = false,
+  characters = null,
+  myPlayers = {},
+} = await store.get(["savedRole", "notices", "showUid", "characters", "myPlayers"]));
 showLanguage();
 setInterval(showCountdown, 1000);
 setInterval(showNotes, 30 * 1000); // 推算樹脂與派遣，不會重新查詢
 fillRewards();
 loadLatestVersion();
 updateRedeemAlert();
+showPlayerAccess();
+resumePlayer();
 if (savedRole) loadNotes();
 loadCheckin();
 loadRoles().catch((error) => showMessage(pluginError(error)));

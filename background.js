@@ -13,6 +13,7 @@ import {
 import { getLang, translate } from "./i18n.js";
 import { fetchItems, findItem } from "./items.js";
 import { getNotes } from "./notes.js";
+import { fetchCharacters, getPlayer, isMissing } from "./players.js";
 import { fetchCodes } from "./sources.js";
 
 const ALARM = "check-codes";
@@ -24,6 +25,7 @@ const HISTORY_LIMIT = 200; // 每個角色最多保留幾筆紀錄
 const MINUTE_MS = 60 * 1000;
 const NOTES_CACHE_MS = 5 * MINUTE_MS;
 const HOUR_MS = 60 * MINUTE_MS;
+const PLAYERS_LIMIT = 30; // 暫存幾位查過的玩家
 
 const CHECKIN_ALARM = "auto-checkin";
 const BADGE_ALARM = "clear-badge";
@@ -375,6 +377,45 @@ async function loadNotes({ role, refresh }) {
   return result;
 }
 
+// ---- 玩家 ----
+
+// 只有遇到對照表沒有的角色才下載，一天最多一次。只影響名稱與圖示，失敗時仍顯示其他資料
+async function updateCharacters(player) {
+  const { characters } = await store.get("characters");
+  if (!isMissing(characters, player)) return;
+  if (Math.abs(Date.now() - (characters?.time ?? 0)) < DAY_MS) return;
+  try {
+    await store.set({ characters: { ...(await fetchCharacters()), time: Date.now() } });
+  } catch (error) {
+    console.warn("無法更新角色對照表", error);
+  }
+}
+
+// 只在使用者查詢時連線，Enka 的資料還沒更新前沿用上次的結果
+async function loadPlayer({ uid, mine }) {
+  const { players = {} } = await chrome.storage.session.get("players");
+  const saved = players[uid];
+  const now = Date.now();
+  const fresh = saved && now >= saved.player.time && now < saved.until;
+  const result = fresh ? saved : await getPlayer(uid);
+  if (result.error) return { error: result.error };
+
+  const { player, until } = result;
+  if (!fresh) {
+    const others = Object.entries(players).filter(([key]) => key !== uid);
+    others.sort(([, a], [, b]) => b.player.time - a.player.time);
+    const kept = Object.fromEntries(others.slice(0, PLAYERS_LIMIT - 1));
+    await chrome.storage.session.set({ players: { ...kept, [uid]: { player, until } } });
+  }
+  // 自己的資料留在電腦上，下次打開清單時不用重新查詢
+  if (mine) {
+    const { myPlayers = {} } = await store.get("myPlayers");
+    await store.set({ myPlayers: { ...myPlayers, [uid]: player } });
+  }
+  await updateCharacters(player);
+  return { player };
+}
+
 // ---- 事件 ----
 
 async function ensureAlarm() {
@@ -421,6 +462,7 @@ const handlers = {
   checkinRecords: ({ page }) => getRecords(page),
   checkin: () => runCheckIn(),
   notes: (message) => loadNotes(message),
+  player: (message) => loadPlayer(message),
   autoCheckin: () => alarmsReady.then(runAutoCheckIn),
 };
 

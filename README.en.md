@@ -2,7 +2,7 @@
 
 [中文](README.md) | English
 
-A Chrome extension for Genshin Impact with real-time notes, daily check-in, and automatic code redemption. It uses your browser's existing sign-in, so you never enter your account or password in the extension.
+A Chrome extension for Genshin Impact with real-time notes, daily check-in, automatic code redemption, and player lookup. It uses your browser's existing sign-in, so you never enter your account or password in the extension.
 
 Formerly "Genshin Code Redeemer", renamed in v0.7.0.
 
@@ -18,6 +18,7 @@ Formerly "Genshin Code Redeemer", renamed in v0.7.0.
 - **Manual redeem**: paste a code or an official redeem link
 - **Switching accounts**: opens the official pages so you can sign in to another account, and remembers the character you last chose for each one
 - **Redeem history**: shows the results for the selected character, with the items, amounts and icons you received
+- **Player lookup**: enter a UID to see a player's public level, achievements, Spiral Abyss, Imaginarium Theater, Stygian Onslaught and showcased characters, or open them on Enka.Network
 - **Hidden UID**: shown as `*****` by default. Use the eye icon to switch
 - **No repeat attempts**: codes that are already redeemed, expired or invalid are remembered and not tried again
 - **Icon alert**: when the sign-in for auto check-in or auto redeem has expired, or check-in needs human verification, a "!" appears on the toolbar icon and a dot on the matching tab
@@ -38,6 +39,10 @@ Only the global version (HoYoverse accounts) is supported. Mainland China server
 | Redeem | Redeem history |
 |:---:|:---:|
 | <img src="docs/redeem-en.png" width="320" alt="Redeem tab with the next check countdown, auto redeem switch, code field, history button and check button" /> | <img src="docs/history-en.png" width="320" alt="Redeem history with the result and items received for each of the selected character's codes" /> |
+
+| Players | Player |
+|:---:|:---:|
+| <img src="docs/players-en.png" width="320" alt="Players tab with a UID field and your own character and levels" /> | <img src="docs/player-en.png" width="320" alt="A player's levels, achievements, Spiral Abyss, Theater, Stygian and showcased characters" /> |
 
 Code rewards are sent to your in-game mail:
 
@@ -78,6 +83,14 @@ Click **Check in now**, or turn on **Auto check-in**. If HoYoLAB asks for human 
 
 Check-in and code rewards are both sent to your in-game mail.
 
+### Players
+
+Enter a UID or paste an Enka player link and click **Look up**, or click your own character. You don't need to sign in.
+
+On your first lookup, Chrome asks to allow access to `enka.network`. If the popup closes when that happens, allow access and open the extension again to continue the lookup.
+
+For showcased characters to appear, the player must make their Character Showcase public in the game. Anything that isn't shared or hasn't been played shows as "—".
+
 ### Updating
 
 The extension does not update itself. When **Update** appears next to the version number:
@@ -112,9 +125,10 @@ The extension does not update itself. When **Update** appears next to the versio
 ## Privacy
 
 - The extension never reads or stores your password or the contents of your cookies. Your browser attaches your sign-in to requests, and only to those sent to HoYoverse, including HoYoLAB.
-- Your character's UID is sent only to HoYoverse, when redeeming and looking up notes. Codes are sent only when redeeming.
-- Your history and settings stay on your computer. There is no tracking or analytics.
-- Third-party sites are used only to download public data. As with any website you visit, they can see your IP address.
+- Your character's UID is sent to HoYoverse only when redeeming and looking up notes. Codes are sent only when redeeming.
+- Looking up a player sends that UID to Enka.Network, without your sign-in. This happens only when you click **Look up** or your own character, never in the background.
+- Your history, settings and your own character's lookup results stay on your computer. There is no tracking or analytics. Other players' data is kept only until Chrome closes.
+- Other third-party sites are used only to download public data. As with any website you visit, they can see your IP address.
 
 ### Sites it connects to
 
@@ -127,7 +141,9 @@ The extension does not update itself. When **Update** appears next to the versio
 | `sg-public-api.hoyolab.com` | Real-time notes |
 | `hoyo-codes.seria.moe` | Codes and rewards |
 | `api.ennead.cc` | Codes and rewards |
-| `gi.yatta.moe` | Item icons and Chinese item names |
+| `gi.yatta.moe` | Item and character names and icons |
+| `enka.network` | Looks up public player data. Access is requested on first use |
+| `raw.githubusercontent.com` | Downloads Enka's list of profile pictures |
 | `api.github.com` | Looks up the latest version when you open the extension, at most once a day |
 | `genshin.hoyoverse.com` | The Genshin Impact icon in the popup |
 | Other `hoyoverse.com` image addresses | Icons for check-in rewards and expedition characters |
@@ -136,14 +152,16 @@ The extension does not update itself. When **Update** appears next to the versio
 
 | Permission | Purpose |
 |---|---|
-| `storage` | Saves settings, history and item names |
+| `storage` | Saves settings, history, and item and character names |
 | `alarms` | Checks in and looks for new codes on a schedule |
 | `notifications` | Shows desktop notifications |
+| `declarativeNetRequestWithHostAccess` | Tells Enka this tool's name and version when looking up players, as Enka asks. It doesn't affect the pages you visit |
 
 ## Known limitations
 
 - Check-in and code checks don't run while Chrome is closed. The extension catches up the next time Chrome starts.
 - Notes come from HoYoLAB and may be slightly behind the game.
+- Player data comes from Enka.Network and may be slightly behind the game. Looking up the same player again within a short time gives the same result.
 - Short-lived codes, such as those from preview livestreams, and event codes with a limited number of uses may run out before they are redeemed automatically. Redeem these manually as soon as you see them.
 - Codes the APIs don't list yet must be pasted manually.
 - Reward details come from third-party lists. Your in-game mail shows what you actually received.
@@ -160,6 +178,7 @@ Plain JavaScript with no dependencies and no build step.
 | `hoyo.js` | Character and redemption requests, result handling |
 | `hoyolab.js` | HoYoLAB check-in |
 | `notes.js` | Real-time notes |
+| `players.js` | Player lookup, character names and icons |
 | `sources.js` | Code sources |
 | `items.js` | Item names and icons |
 | `popup.html`, `popup.css`, `popup.js` | Popup interface |
@@ -170,7 +189,8 @@ Plain JavaScript with no dependencies and no build step.
 ## Credits
 
 - [hoyo-codes](https://github.com/seriaati/hoyo-codes) and [hoyoverse-api](https://github.com/torikushiii/hoyoverse-api): code lists
-- [Project Amber](https://gi.yatta.moe): item names and icons
+- [Project Amber](https://gi.yatta.moe): item and character names and icons
+- [Enka.Network](https://enka.network): player data and profile picture list
 - [genshin.py](https://github.com/seriaati/genshin.py): reference for API parameters and error codes
 - [HoYo.Daily](https://github.com/Axyss/HoYo.Daily): inspired the approach and interface style
 
