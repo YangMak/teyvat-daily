@@ -135,11 +135,12 @@ const TEXT = {
     expeditionDoneAt: ({ time }) => `${time} 完成`,
     updated: ({ time }) => `更新於 ${time}`,
     refresh: "重新整理",
+    tooOften: "查詢太頻繁，請稍後再試",
     notesPage: "前往 HoYoLAB 戰績頁",
     notesLogin: "尚未登入 HoYoLAB，請先到簽到頁登入",
     notesPrivate: "這個帳號沒有開啟即時便箋，請到 HoYoLAB 戰績頁的設定開啟",
     notesOther: "這個角色不屬於目前登入的 HoYoLAB 帳號，可從下方「切換帳號」調整",
-    notesCaptcha: "官方要求人機驗證，請到 HoYoLAB 戰績頁完成後再重新整理",
+    notesCaptcha: "官方要求人機驗證，請到 HoYoLAB 戰績頁完成後再試一次",
 
     tabPlayers: "玩家",
     playerInfo: "玩家資料",
@@ -159,6 +160,28 @@ const TEXT = {
     playerLevel: "冒險",
     playerWorld: "世界",
     playerOpen: "在 Enka 查看",
+
+    exportStart: "匯出角色資料",
+    exportWorking: "匯出中，請不要關閉視窗",
+    exportDone: ({ count }) => `已匯出 ${count} 個角色，檔案在下載資料夾`,
+    exportWait: "剛匯出過，1 分鐘後可以再匯出",
+    recordsPrivate: "無法讀取角色資料，請到 HoYoLAB 戰績頁的設定公開角色詳情",
+    formatChanged: "官方資料格式可能已變更，這次沒有匯出。請等待新版或回報問題",
+    exportColumns: [
+      "角色ID", "角色", "元素", "稀有度", "等級", "命座", "好感度",
+      "天賦_普攻", "天賦_元素戰技", "天賦_元素爆發",
+      "武器ID", "武器", "武器類型", "武器稀有度", "武器等級", "精煉",
+      "武器基礎攻擊力", "武器副屬性", "武器副屬性數值",
+      "生命值上限", "攻擊力", "防禦力", "元素精通", "暴擊率%", "暴擊傷害%",
+      "元素充能效率%", "治療加成%", "所屬元素傷害加成%", "物理傷害加成%",
+      "聖遺物件數", "套裝組成", "生之花", "死之羽", "時之沙", "空之杯", "理之冠",
+    ],
+    exportElements: {
+      Pyro: "火", Hydro: "水", Electro: "雷", Cryo: "冰", Anemo: "風", Geo: "岩", Dendro: "草",
+    },
+    exportSeparator: "、",
+    exportRelic: ({ set, rarity, level, main, subs }) =>
+      `${set}｜${rarity}星 +${level}｜主：${main}${subs.length ? `｜副：${subs.join("、")}` : ""}`,
     playerNoShowcase: "這位玩家沒有公開展示角色",
     favorites: "收藏的玩家",
     favorite: "收藏",
@@ -327,6 +350,7 @@ const TEXT = {
     expeditionDoneAt: ({ time }) => `Done ${time}`,
     updated: ({ time }) => `Updated ${time}`,
     refresh: "Refresh",
+    tooOften: "Too many requests. Try again later",
     notesPage: "Open HoYoLAB Battle Chronicle",
     notesLogin: "Not signed in to HoYoLAB. Sign in on the check-in page first",
     notesPrivate:
@@ -334,7 +358,7 @@ const TEXT = {
     notesOther:
       "This character isn't on the signed-in HoYoLAB account. Use \"Switch account\" below to change it",
     notesCaptcha:
-      "HoYoLAB asks for human verification. Complete it on the Battle Chronicle page, then refresh",
+      "HoYoLAB asks for human verification. Complete it on the Battle Chronicle page, then try again",
 
     tabPlayers: "Players",
     playerInfo: "Player",
@@ -354,6 +378,33 @@ const TEXT = {
     playerLevel: "AR",
     playerWorld: "WL",
     playerOpen: "View on Enka",
+
+    exportStart: "Export characters",
+    exportWorking: "Exporting, keep this open",
+    exportDone: ({ count }) =>
+      `Exported ${count} ${count === 1 ? "character" : "characters"} to your downloads folder`,
+    exportWait: "You just exported. Try again in a minute",
+    recordsPrivate:
+      "Can't read your characters. Make character details public in the Battle Chronicle settings on HoYoLAB",
+    formatChanged:
+      "HoYoLAB's data format may have changed, so nothing was exported. Wait for an update or report it",
+    exportColumns: [
+      "Character ID", "Character", "Element", "Rarity", "Level", "Constellation", "Friendship",
+      "Normal Attack", "Elemental Skill", "Elemental Burst",
+      "Weapon ID", "Weapon", "Weapon Type", "Weapon Rarity", "Weapon Level", "Refinement",
+      "Weapon Base ATK", "Weapon Sub Stat", "Weapon Sub Stat Value",
+      "Max HP", "ATK", "DEF", "Elemental Mastery", "CRIT Rate %", "CRIT DMG %",
+      "Energy Recharge %", "Healing Bonus %", "Own Element DMG Bonus %", "Physical DMG Bonus %",
+      "Artifacts", "Artifact Sets", "Flower of Life", "Plume of Death", "Sands of Eon",
+      "Goblet of Eonothem", "Circlet of Logos",
+    ],
+    exportElements: {
+      Pyro: "Pyro", Hydro: "Hydro", Electro: "Electro", Cryo: "Cryo", Anemo: "Anemo", Geo: "Geo",
+      Dendro: "Dendro",
+    },
+    exportSeparator: ", ",
+    exportRelic: ({ set, rarity, level, main, subs }) =>
+      `${set}｜${rarity}★ +${level}｜Main: ${main}${subs.length ? `｜Sub: ${subs.join(", ")}` : ""}`,
     playerNoShowcase: "This player isn't showing any characters",
     favorites: "Favorites",
     favorite: "Add to favorites",

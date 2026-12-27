@@ -9,21 +9,21 @@ Formerly "Genshin Code Redeemer", renamed in v0.7.0.
 Only the global version (HoYoverse accounts) is supported. Mainland China servers are not.
 
 > [!IMPORTANT]
-> This is an unofficial, player-made tool. It is not affiliated with or endorsed by HoYoverse. Whether automatic check-in and redemption comply with the terms of service is for HoYoverse to decide, so consider the risk to your account before using it.
+> This is an unofficial, player-made tool. It is not affiliated with or endorsed by HoYoverse. Whether automatic check-in, automatic redemption, and character data export comply with the terms of service is for HoYoverse to decide, so consider the risk to your account before using it.
 
 ## Screenshots
 
 | Notes | Check-in |
 |:---:|:---:|
-| <img src="docs/notes-en.png" width="320" alt="Notes tab with Original Resin, Realm Currency, transformer, commissions, weekly bosses and expeditions" /> | <img src="docs/checkin-en.png" width="320" alt="Check-in tab with today's status and reward, auto check-in switch, history button and check in button" /> |
+| <img src="docs/notes-en.png" width="360" alt="Notes tab with Original Resin, Realm Currency, transformer, commissions, weekly bosses and expeditions" /> | <img src="docs/checkin-en.png" width="360" alt="Check-in tab with today's status and reward, auto check-in switch, history button and check in button" /> |
 
 | Redeem | Redeem history |
 |:---:|:---:|
-| <img src="docs/redeem-en.png" width="320" alt="Redeem tab with the next check countdown, auto redeem switch, code field, history button and check button" /> | <img src="docs/history-en.png" width="320" alt="Redeem history with the result and items received for each of the selected character's codes" /> |
+| <img src="docs/redeem-en.png" width="360" alt="Redeem tab with the next check countdown, auto redeem switch, code field, history button and check button" /> | <img src="docs/history-en.png" width="360" alt="Redeem history with the result and items received for each of the selected character's codes" /> |
 
 | Players | Player |
 |:---:|:---:|
-| <img src="docs/players-en.png" width="320" alt="Players tab with a UID field, your own character, and favorite players with notes" /> | <img src="docs/player-en.png" width="320" alt="A player's star button, levels, achievements, Spiral Abyss, Theater, Stygian, showcased characters and note field" /> |
+| <img src="docs/players-en.png" width="360" alt="Players tab with a UID field, your own character, and favorite players with notes" /> | <img src="docs/player-en.png" width="360" alt="Your own player details with levels, achievements, Spiral Abyss, Theater, Stygian, showcased characters and the export button" /> |
 
 ## Features
 
@@ -36,6 +36,7 @@ Only the global version (HoYoverse accounts) is supported. Mainland China server
 - **Redeem history**: shows the results for the selected character, with the items, amounts and icons you received
 - **Player lookup**: enter a UID to see a player's public level, achievements, Spiral Abyss, Imaginarium Theater, Stygian Onslaught and showcased characters with their levels, constellations and elements, or open them on Enka.Network
 - **Favorite players**: click the star to save up to 30 players, add a note to each, and drag to reorder them
+- **Character export**: save the level, constellation, talents, weapon, stats and artifacts of all your characters as a CSV file that opens in Excel
 - **Hidden UID**: shown as `*****` by default. Use the eye icon to switch
 - **No repeat attempts**: codes that are already redeemed, expired or invalid are remembered and not tried again
 - **Icon alert**: when the sign-in for auto check-in or auto redeem has expired, or check-in needs human verification, a "!" appears on the toolbar icon and a dot on the matching tab
@@ -97,6 +98,15 @@ Click the star at the top right of a player's details to add them to your favori
 
 The list shows the results of the last lookup. Click a player to update them.
 
+#### Exporting your characters
+
+Click your own character, then **Export characters** at the bottom, to download a CSV file with one row per character. You can only export characters on the HoYoLAB account you're signed in to.
+
+- The file uses the extension's current language. Switch languages to export another copy.
+- Keep the popup open while exporting. Closing it cancels the export and leaves no file.
+- After a successful export, wait a minute before the next one. This avoids querying HoYoLAB too often.
+- The file doesn't include your UID or nickname.
+
 ### Updating
 
 The extension does not update itself. When **Update** appears next to the version number:
@@ -131,9 +141,10 @@ The extension does not update itself. When **Update** appears next to the versio
 ## Privacy
 
 - The extension never reads or stores your password or the contents of your cookies. Your browser attaches your sign-in to requests, and only to those sent to HoYoverse, including HoYoLAB.
-- Your character's UID is sent to HoYoverse only when redeeming and looking up notes. Codes are sent only when redeeming.
+- Your character's UID is sent to HoYoverse only when redeeming, looking up notes and exporting characters. Codes are sent only when redeeming.
 - Looking up a player sends that UID to Enka.Network, without your sign-in. This happens only when you click **Look up**, your own character or a favorite player, never in the background.
 - Your history, settings, your own character's lookup results, and your favorite players and notes stay on your computer. There is no tracking or analytics. Data for players you haven't added to favorites is kept only until Chrome closes.
+- Exported character data goes straight into a file. It isn't uploaded, and the extension keeps no copy. It is read only when you click **Export characters**.
 - Other third-party sites are used only to download public data. As with any website you visit, they can see your IP address.
 
 ### Sites it connects to
@@ -143,8 +154,8 @@ The extension does not update itself. When **Update** appears next to the versio
 | `api-account-os.hoyoverse.com` | Looks up the characters on your account |
 | `public-operation-hk4e.hoyoverse.com` | Redeems codes |
 | `sg-hk4e-api.hoyolab.com` | Check-in, its status and history |
-| `api-account-os.hoyolab.com` | Compares the check-in and redeem accounts |
-| `sg-public-api.hoyolab.com` | Real-time notes |
+| `api-account-os.hoyolab.com` | Compares the check-in and redeem accounts, and confirms the characters are yours before an export |
+| `sg-public-api.hoyolab.com` | Real-time notes, character export |
 | `hoyo-codes.seria.moe` | Codes and rewards |
 | `api.ennead.cc` | Codes and rewards |
 | `gi.yatta.moe` | Item and character names and icons |
@@ -184,6 +195,8 @@ Plain JavaScript with no dependencies and no build step.
 | `hoyo.js` | Character and redemption requests, result handling |
 | `hoyolab.js` | HoYoLAB check-in |
 | `notes.js` | Real-time notes |
+| `records.js` | Reads your own characters for the export |
+| `csv.js` | Turns character data into CSV |
 | `players.js` | Player lookup, character names and icons |
 | `sources.js` | Code sources |
 | `items.js` | Item names and icons |

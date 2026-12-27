@@ -28,7 +28,7 @@
 }
 
 body {
-  width: 360px;
+  width: 400px;
   margin: 0;
   background: var(--bg);
   color: var(--text);
@@ -983,7 +983,7 @@ form {
 }
 
 .stats div {
-  padding: 6px 0;
+  padding: 4px 0;
   border-radius: 8px;
   background: var(--bar);
   line-height: 1.35;
@@ -1000,11 +1000,6 @@ form {
   font-size: 12px;
 }
 
-/* 英文的 Achievements 較長 */
-:lang(en) .stats small:first-child {
-  font-size: 11px;
-}
-
 .stats strong {
   font-size: 16px;
 }
@@ -1013,7 +1008,7 @@ form {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 7px;
-  padding: 10px 16px 0;
+  padding: 7px 16px 0;
   color: var(--muted);
   font-size: 13px;
   text-align: center;
@@ -1075,10 +1070,10 @@ form {
 
 .character strong {
   position: absolute;
-  bottom: 3px;
-  left: 3px;
-  min-width: 18px;
-  border-radius: 3px;
+  bottom: 0;
+  left: 0;
+  min-width: 20px;
+  border-radius: 0 6px 0 0;
   background: rgb(0 0 0 / 62%);
   color: #ffffff;
   font-size: 14px;
@@ -1129,6 +1124,7 @@ form {
   font-size: 13px;
 }
 
+#export,
 #player-page {
   display: inline-flex;
   gap: 6px;
@@ -1141,13 +1137,35 @@ form {
   text-decoration: none;
 }
 
+.updated #export {
+  min-height: 30px;
+  padding: 5px 12px;
+}
+
 #player-page:hover {
   background: var(--tint);
 }
 
+#export svg,
 #player-page svg {
   width: 14px;
   height: 14px;
+}
+
+#export-result {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 16px 0;
+  font-size: 12px;
+}
+
+#export-result button {
+  flex: none;
+  min-height: 26px;
+  padding: 2px 10px;
+  font-size: 12px;
 }
 
 /* 紀錄：蓋住整個分頁，只在清單內捲動，視窗高度不變 */

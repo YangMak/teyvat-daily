@@ -8,13 +8,21 @@ const RESIN_MS = 8 * 60 * 1000; // 每 8 分鐘回復 1 點
 /** 官方戰績頁，可以在這裡開啟即時便箋或完成驗證。 */
 export const NOTES_PAGE = "https://act.hoyolab.com/app/community-game-records-sea/index.html#/ys";
 
-const RESULTS = {
+const CAPTCHA = { status: "captcha", key: "notesCaptcha" };
+/** 戰績相關 API 共用的錯誤代碼。 */
+export const RECORD_RESULTS = {
   [-100]: { status: "login", key: "notesLogin" },
   10001: { status: "login", key: "notesLogin" },
   10102: { status: "private", key: "notesPrivate" },
   10103: { status: "error", key: "noCharacter" },
   10104: { status: "error", key: "notesOther" },
-  1034: { status: "captcha", key: "notesCaptcha" },
+  1034: CAPTCHA,
+  5003: CAPTCHA,
+  10035: CAPTCHA,
+  10041: CAPTCHA,
+  [-110]: { status: "error", key: "tooOften" },
+  1028: { status: "error", key: "tooOften" },
+  10101: { status: "error", key: "tooOften" },
 };
 
 // 把官方的剩餘秒數換成固定的時刻，之後不用重新查詢也能推算
@@ -68,7 +76,7 @@ export async function getNotes({ uid, region }) {
     const { retcode, message, data } = await response.json();
     if (retcode === 0) return { notes: parse(data, Date.now()) };
     const params = { message, code: retcode };
-    return { error: RESULTS[retcode] ?? { status: "error", key: "unknown", params } };
+    return { error: RECORD_RESULTS[retcode] ?? { status: "error", key: "unknown", params } };
   } catch (error) {
     return { error: networkError(error) };
   }

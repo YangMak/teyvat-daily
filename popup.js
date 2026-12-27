@@ -34,6 +34,8 @@ let notes = null; // 即時便箋：{ uid, notes?, error? }
 let notesLoading = null; // 正在查詢的 UID
 let player = null; // 正在查看的玩家：{ data, error? }
 let playerMessage = null;
+let exporting = false; // 正在匯出角色資料
+let exportResult = null; // 上次匯出的結果：{ uid, status, key, params? }
 let myPlayers = {}; // 自己的角色上次查到的資料
 let favorites = []; // 收藏的玩家，依顯示順序：{ data, remark, removed? }
 let characters = null; // 角色名稱與圖示的對照表
@@ -667,10 +669,12 @@ async function loadNotes(refresh = false) {
 }
 
 $("notes-refresh").addEventListener("click", () => loadNotes(true));
-$("notes-page").addEventListener("click", () => {
-  const urls = { goLogin: giftPage(lang), checkinPage: checkinPage(lang), notesPage: NOTES_PAGE };
-  chrome.tabs.create({ url: urls[$("notes-page").value] });
-});
+for (const button of [$("notes-page"), $("export-page")]) {
+  button.addEventListener("click", () => {
+    const urls = { goLogin: giftPage(lang), checkinPage: checkinPage(lang), notesPage: NOTES_PAGE };
+    chrome.tabs.create({ url: urls[button.value] });
+  });
+}
 
 // ---- 玩家 ----
 
@@ -1026,8 +1030,88 @@ function showPlayer() {
   $("player-updated").title = $("player-updated").textContent;
   $("player-updated").className = error ? "bad" : "";
   showFavoriteControls();
+  showExport();
   $("player-page").href = playerPage(data.uid);
 }
+
+// ---- 匯出自己的角色資料 ----
+
+const EXPORT_PAUSE_MS = 60 * 1000;
+const exportKey = (uid, language) => `${uid} ${language}`; // 換語言後可以馬上再匯出一份
+let exportTimes = {}; // 上次匯出成功的時間
+let exportTimer = null;
+
+function showExport() {
+  if (!player) return;
+  const { uid } = player.data;
+  const role = currentRole();
+  const mine = Boolean(role?.region) && role.uid === uid;
+  const left = (exportTimes[exportKey(uid, lang)] ?? 0) + EXPORT_PAUSE_MS - Date.now();
+  const waiting = left > 0;
+  clearTimeout(exportTimer);
+  if (waiting) exportTimer = setTimeout(showExport, left);
+
+  $("export").hidden = !mine;
+  $("export").disabled = exporting || waiting;
+  $("export-label").textContent = t(exporting ? "exportWorking" : "exportStart");
+
+  const result = exportResult?.uid === uid ? exportResult : waiting ? { key: "exportWait" } : null;
+  $("export-result").hidden = !mine || exporting || !result;
+  $("export-message").textContent = result ? t(result.key, result.params) : "";
+  $("export-message").className =
+    result?.status === "success" ? "ok" : result?.status ? "bad" : "";
+  const page = NOTES_LINKS[result?.status];
+  $("export-page").hidden = !page;
+  $("export-page").textContent = page ? t(page) : "";
+  $("export-page").value = page ?? "";
+}
+
+function download(name, text) {
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([text], { type: "text/csv" }));
+  link.download = name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 60 * 1000);
+}
+
+// 檔案最後才產生，所以中途關閉小視窗只會取消，不會留下不完整的檔案
+async function exportCharacters(role) {
+  const language = lang; // 匯出時切換語言，也不會混在同一個檔案
+  const [{ fileName, FORMAT_CHANGED, getCharacters }, { createCsv }] = await Promise.all([
+    import("./records.js"),
+    import("./csv.js"),
+  ]);
+  const { characters: list, properties, error } = await getCharacters(role, language);
+  if (error) return error;
+  let csv;
+  try {
+    csv = createCsv(list, properties, (key, params) => translate(language, key, params));
+  } catch (reason) {
+    console.error(reason);
+    return FORMAT_CHANGED;
+  }
+  download(fileName(language), csv);
+  exportTimes[exportKey(role.uid, language)] = Date.now();
+  await chrome.storage.session.set({ exportTimes });
+  return { status: "success", key: "exportDone", params: { count: list.length } };
+}
+
+$("export").addEventListener("click", async () => {
+  const role = currentRole();
+  if (exporting || role?.uid !== player.data.uid) return;
+  exporting = true;
+  exportResult = null;
+  showExport();
+  let result;
+  try {
+    result = await exportCharacters(role);
+  } catch (error) {
+    result = pluginError(error);
+  }
+  exporting = false;
+  exportResult = { uid: role.uid, ...result };
+  showExport();
+});
 
 async function showPlayerAccess() {
   $("player-access").hidden = await chrome.permissions.contains(ENKA_ACCESS);
@@ -1306,6 +1390,7 @@ $("logo").addEventListener("error", () => {
   myPlayers = {},
   favorites = [],
 } = await store.get(["savedRole", "notices", "showUid", "characters", "myPlayers", "favorites"]));
+({ exportTimes = {} } = await chrome.storage.session.get("exportTimes"));
 showLanguage();
 setInterval(showCountdown, 1000);
 setInterval(showNotes, 30 * 1000); // 推算樹脂與派遣，不會重新查詢

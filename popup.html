@@ -285,8 +285,16 @@
           </div>
           <div id="showcase"></div>
         </div>
+        <div id="export-result" hidden>
+          <p id="export-message" role="status"></p>
+          <button id="export-page" type="button" class="secondary" hidden></button>
+        </div>
         <div class="updated">
           <span id="remark-hint" role="status"></span>
+          <button id="export" type="button" class="secondary" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16" /></svg>
+            <span id="export-label"></span>
+          </button>
           <input id="remark" maxlength="20" autocomplete="off" />
           <a id="player-page" class="secondary" target="_blank" rel="noreferrer">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6" /></svg>

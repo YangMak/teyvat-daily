@@ -3,7 +3,8 @@ import { getLang } from "./i18n.js";
 
 // HoYoLAB 每日簽到。端點與參數和官方簽到頁相同，使用瀏覽器在 hoyolab.com 的登入狀態。
 const API = "https://sg-hk4e-api.hoyolab.com/event/sol";
-const ROLES_URL = "https://api-account-os.hoyolab.com/binding/api/getUserGameRolesByLtoken";
+/** 查詢這個 HoYoLAB 帳號的遊戲角色。 */
+export const ROLES_URL = "https://api-account-os.hoyolab.com/binding/api/getUserGameRolesByLtoken";
 const ACT_ID = "e202102251931481"; // 原神的簽到活動
 const TIMEOUT_MS = 15000;
 const PAGE_SIZE = 10;
