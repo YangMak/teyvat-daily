@@ -896,6 +896,7 @@ form {
 }
 
 .who small,
+.facts small,
 .levels {
   color: var(--muted);
   font-size: 12px;
@@ -928,11 +929,49 @@ form {
 
 .profile {
   gap: 12px;
-  padding: 5px 16px;
+  align-items: stretch;
+  padding: 10px 16px 8px;
+}
+
+.profile img {
+  align-self: center;
 }
 
 .profile .who strong {
-  font-size: 16px;
+  font-size: 18px;
+  line-height: 22px;
+}
+
+/* 簽名最多兩行；行高和右側相同，文字才會對齊 */
+#player-signature {
+  display: -webkit-box;
+  line-height: 16px;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+/* 由上到下：UID、等級、伺服器 */
+.facts {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: space-between;
+  line-height: 16px;
+}
+
+.facts > * {
+  height: 16px;
+}
+
+/* 字比名字小，往下移才會對齊名字的底部 */
+.facts small:first-child {
+  position: relative;
+  top: 2px;
+  height: 22px;
+  line-height: 22px;
 }
 
 .stats {
@@ -944,7 +983,7 @@ form {
 }
 
 .stats div {
-  padding: 3px 0;
+  padding: 6px 0;
   border-radius: 8px;
   background: var(--bar);
   line-height: 1.35;
@@ -958,14 +997,23 @@ form {
 
 .stats small {
   color: var(--muted);
+  font-size: 12px;
+}
+
+/* 英文的 Achievements 較長 */
+:lang(en) .stats small:first-child {
   font-size: 11px;
+}
+
+.stats strong {
+  font-size: 16px;
 }
 
 #showcase {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 7px;
-  padding: 7px 16px 0;
+  padding: 10px 16px 0;
   color: var(--muted);
   font-size: 13px;
   text-align: center;

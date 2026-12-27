@@ -1001,7 +1001,8 @@ function showPlayer() {
   const stars = (count) => (count === undefined ? "" : `★ ${count}`);
   $("player-name").textContent = data.name;
   $("player-name").title = data.name;
-  $("player-server").textContent = `UID ${showUid ? data.uid : "*****"} · ${t(regionOf(data.uid))}`;
+  $("player-shown-uid").textContent = `UID ${showUid ? data.uid : "*****"}`;
+  $("player-server").textContent = t(regionOf(data.uid));
   $("player-signature").textContent = data.signature;
   $("player-signature").title = data.signature;
   showLevels($("player-levels"), data.level, data.worldLevel);
