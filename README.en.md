@@ -194,11 +194,11 @@ Plain JavaScript with no dependencies and no build step.
 
 ## Credits
 
-- [hoyo-codes](https://github.com/seriaati/hoyo-codes) and [hoyoverse-api](https://github.com/torikushiii/hoyoverse-api): code lists
-- [Project Amber](https://gi.yatta.moe): item and character names and icons
-- [Enka.Network](https://enka.network): player data and profile picture list
-- [genshin.py](https://github.com/seriaati/genshin.py): reference for API parameters and error codes
-- [HoYo.Daily](https://github.com/Axyss/HoYo.Daily): inspired the approach and interface style
+- <a href="https://github.com/seriaati/hoyo-codes"><picture><source media="(prefers-color-scheme: dark)" srcset="https://github.githubassets.com/favicons/favicon-dark.svg" /><img src="https://github.githubassets.com/favicons/favicon.svg" width="16" height="16" align="absmiddle" alt="" /></picture></a> [hoyo-codes](https://github.com/seriaati/hoyo-codes) and <a href="https://github.com/torikushiii/hoyoverse-api"><picture><source media="(prefers-color-scheme: dark)" srcset="https://github.githubassets.com/favicons/favicon-dark.svg" /><img src="https://github.githubassets.com/favicons/favicon.svg" width="16" height="16" align="absmiddle" alt="" /></picture></a> [hoyoverse-api](https://github.com/torikushiii/hoyoverse-api): code lists
+- <a href="https://gi.yatta.moe"><img src="https://gi.yatta.moe/images/apple-touch-icon.png" width="16" height="16" align="absmiddle" alt="" /></a> [Project Amber](https://gi.yatta.moe): item and character names and icons
+- <a href="https://enka.network"><img src="https://enka.network/favicon.png" width="16" height="16" align="absmiddle" alt="" /></a> [Enka.Network](https://enka.network): player data and profile picture list
+- <a href="https://github.com/seriaati/genshin.py"><picture><source media="(prefers-color-scheme: dark)" srcset="https://github.githubassets.com/favicons/favicon-dark.svg" /><img src="https://github.githubassets.com/favicons/favicon.svg" width="16" height="16" align="absmiddle" alt="" /></picture></a> [genshin.py](https://github.com/seriaati/genshin.py): reference for API parameters and error codes
+- <a href="https://github.com/Axyss/HoYo.Daily"><img src="https://raw.githubusercontent.com/Axyss/HoYo.Daily/main/public/icon128.png" width="16" height="16" align="absmiddle" alt="" /></a> [HoYo.Daily](https://github.com/Axyss/HoYo.Daily): inspired the approach and interface style
 
 ## License and copyright
 

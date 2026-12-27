@@ -194,11 +194,11 @@
 
 ## 致謝
 
-- [hoyo-codes](https://github.com/seriaati/hoyo-codes) 與 [hoyoverse-api](https://github.com/torikushiii/hoyoverse-api)：兌換碼清單
-- [Project Amber](https://gi.yatta.moe)：物品與角色的名稱、圖示
-- [Enka.Network](https://enka.network)：玩家資料與頭像對照表
-- [genshin.py](https://github.com/seriaati/genshin.py)：API 參數與錯誤代碼的參考
-- [HoYo.Daily](https://github.com/Axyss/HoYo.Daily)：啟發了這個擴充功能的做法與介面風格
+- <a href="https://github.com/seriaati/hoyo-codes"><picture><source media="(prefers-color-scheme: dark)" srcset="https://github.githubassets.com/favicons/favicon-dark.svg" /><img src="https://github.githubassets.com/favicons/favicon.svg" width="16" height="16" align="absmiddle" alt="" /></picture></a> [hoyo-codes](https://github.com/seriaati/hoyo-codes) 與 <a href="https://github.com/torikushiii/hoyoverse-api"><picture><source media="(prefers-color-scheme: dark)" srcset="https://github.githubassets.com/favicons/favicon-dark.svg" /><img src="https://github.githubassets.com/favicons/favicon.svg" width="16" height="16" align="absmiddle" alt="" /></picture></a> [hoyoverse-api](https://github.com/torikushiii/hoyoverse-api)：兌換碼清單
+- <a href="https://gi.yatta.moe"><img src="https://gi.yatta.moe/images/apple-touch-icon.png" width="16" height="16" align="absmiddle" alt="" /></a> [Project Amber](https://gi.yatta.moe)：物品與角色的名稱、圖示
+- <a href="https://enka.network"><img src="https://enka.network/favicon.png" width="16" height="16" align="absmiddle" alt="" /></a> [Enka.Network](https://enka.network)：玩家資料與頭像對照表
+- <a href="https://github.com/seriaati/genshin.py"><picture><source media="(prefers-color-scheme: dark)" srcset="https://github.githubassets.com/favicons/favicon-dark.svg" /><img src="https://github.githubassets.com/favicons/favicon.svg" width="16" height="16" align="absmiddle" alt="" /></picture></a> [genshin.py](https://github.com/seriaati/genshin.py)：API 參數與錯誤代碼的參考
+- <a href="https://github.com/Axyss/HoYo.Daily"><img src="https://raw.githubusercontent.com/Axyss/HoYo.Daily/main/public/icon128.png" width="16" height="16" align="absmiddle" alt="" /></a> [HoYo.Daily](https://github.com/Axyss/HoYo.Daily)：啟發了這個擴充功能的做法與介面風格
 
 ## 授權與版權
 
