@@ -6,8 +6,24 @@ A Chrome extension for Genshin Impact with real-time notes, daily check-in, auto
 
 Formerly "Genshin Code Redeemer", renamed in v0.7.0.
 
+Only the global version (HoYoverse accounts) is supported. Mainland China servers are not.
+
 > [!IMPORTANT]
 > This is an unofficial, player-made tool. It is not affiliated with or endorsed by HoYoverse. Whether automatic check-in and redemption comply with the terms of service is for HoYoverse to decide, so consider the risk to your account before using it.
+
+## Screenshots
+
+| Notes | Check-in |
+|:---:|:---:|
+| <img src="docs/notes-en.png" width="320" alt="Notes tab with Original Resin, Realm Currency, transformer, commissions, weekly bosses and expeditions" /> | <img src="docs/checkin-en.png" width="320" alt="Check-in tab with today's status and reward, auto check-in switch, history button and check in button" /> |
+
+| Redeem | Redeem history |
+|:---:|:---:|
+| <img src="docs/redeem-en.png" width="320" alt="Redeem tab with the next check countdown, auto redeem switch, code field, history button and check button" /> | <img src="docs/history-en.png" width="320" alt="Redeem history with the result and items received for each of the selected character's codes" /> |
+
+| Players | Player |
+|:---:|:---:|
+| <img src="docs/players-en.png" width="320" alt="Players tab with a UID field, your own character, and favorite players with notes" /> | <img src="docs/player-en.png" width="320" alt="A player's star button, levels, achievements, Spiral Abyss, Theater, Stygian, showcased characters and note field" /> |
 
 ## Features
 
@@ -28,26 +44,6 @@ Formerly "Genshin Code Redeemer", renamed in v0.7.0.
 - **Light and dark mode**: follows your system by default, or switch manually
 - **Update notice**: shows next to the version number when a new version is out. Click the version number to open the download page
 - **English and Chinese**: follows Chrome's language by default, or switch with the button at the top right
-
-Only the global version (HoYoverse accounts) is supported. Mainland China servers are not.
-
-## Screenshots
-
-| Notes | Check-in |
-|:---:|:---:|
-| <img src="docs/notes-en.png" width="320" alt="Notes tab with Original Resin, Realm Currency, transformer, commissions, weekly bosses and expeditions" /> | <img src="docs/checkin-en.png" width="320" alt="Check-in tab with today's status and reward, auto check-in switch, history button and check in button" /> |
-
-| Redeem | Redeem history |
-|:---:|:---:|
-| <img src="docs/redeem-en.png" width="320" alt="Redeem tab with the next check countdown, auto redeem switch, code field, history button and check button" /> | <img src="docs/history-en.png" width="320" alt="Redeem history with the result and items received for each of the selected character's codes" /> |
-
-| Players | Player |
-|:---:|:---:|
-| <img src="docs/players-en.png" width="320" alt="Players tab with a UID field, your own character, and favorite players with notes" /> | <img src="docs/player-en.png" width="320" alt="A player's star button, levels, achievements, Spiral Abyss, Theater, Stygian, showcased characters and note field" /> |
-
-Code rewards are sent to your in-game mail:
-
-<img src="docs/mailbox.jpg" width="640" alt="In-game mailbox with code redemption rewards" />
 
 ## Installation
 
@@ -82,7 +78,9 @@ Click **Check in now**, or turn on **Auto check-in**. If HoYoLAB asks for human 
 - **Automatically**: turn on **Auto redeem**. The extension checks right away, then on a schedule.
 - **Manually**: click **Check for new codes** to redeem every new code, or paste a code yourself.
 
-Check-in and code rewards are both sent to your in-game mail.
+Check-in and code rewards are both sent to your in-game mail:
+
+<img src="docs/mailbox.jpg" width="640" alt="In-game mailbox with code redemption rewards" />
 
 ### Players
 
