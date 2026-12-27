@@ -75,7 +75,7 @@ Click **Check in now**, or turn on **Auto check-in**. If HoYoLAB asks for human 
 
 ### Redeeming
 
-- **Automatically**: turn on **Auto redeem**. The extension checks right away, then on a schedule.
+- **Automatically**: turn on **Auto redeem**. The extension checks for new codes and redeems them right away, then again every 3 hours and each time Chrome starts.
 - **Manually**: click **Check for new codes** to redeem every new code, or paste a code yourself.
 
 Check-in and code rewards are both sent to your in-game mail:
