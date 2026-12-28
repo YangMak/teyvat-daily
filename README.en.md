@@ -4,8 +4,6 @@
 
 A Chrome extension for Genshin Impact with real-time notes, daily check-in, automatic code redemption, and player lookup. It uses your browser's existing sign-in, so you never enter your account or password in the extension.
 
-Formerly "Genshin Code Redeemer", renamed in v0.7.0.
-
 Only the global version (HoYoverse accounts) is supported. Mainland China servers are not.
 
 > [!IMPORTANT]
@@ -13,38 +11,27 @@ Only the global version (HoYoverse accounts) is supported. Mainland China server
 
 ## Screenshots
 
-| Notes | Check-in |
-|:---:|:---:|
-| <img src="docs/notes-en.png" width="360" alt="Notes tab with Original Resin, Realm Currency, transformer, commissions, weekly bosses and expeditions" /> | <img src="docs/checkin-en.png" width="360" alt="Check-in tab with today's status and reward, auto check-in switch, history button and check in button" /> |
+| Notes | Check-in | Redeem |
+|:---:|:---:|:---:|
+| <img src="docs/notes-en.png" width="260" alt="Notes tab with Original Resin, Realm Currency, transformer, commissions, weekly bosses and expeditions" /> | <img src="docs/checkin-en.png" width="260" alt="Check-in tab with today's status and reward, auto check-in switch, history button and check in button" /> | <img src="docs/redeem-en.png" width="260" alt="Redeem tab with the next check countdown, auto redeem switch, code field, history button and check button" /> |
 
-| Redeem | Redeem history |
-|:---:|:---:|
-| <img src="docs/redeem-en.png" width="360" alt="Redeem tab with the next check countdown, auto redeem switch, code field, history button and check button" /> | <img src="docs/history-en.png" width="360" alt="Redeem history with the result and items received for each of the selected character's codes" /> |
-
-| Players | Player |
-|:---:|:---:|
-| <img src="docs/players-en.png" width="360" alt="Players tab with a UID field, your own character, and favorite players with notes" /> | <img src="docs/player-en.png" width="360" alt="Your own player details with levels, achievements, Spiral Abyss, Theater, Stygian, showcased characters and the export button" /> |
+| Redeem history | Players | Player |
+|:---:|:---:|:---:|
+| <img src="docs/history-en.png" width="260" alt="Redeem history with the result and items received for each of the selected character's codes" /> | <img src="docs/players-en.png" width="260" alt="Players tab with a UID field, your own character, and favorite players with notes" /> | <img src="docs/player-en.png" width="260" alt="Your own player details with levels, achievements, Spiral Abyss, Theater, Stygian, showcased characters and the export button" /> |
 
 ## Features
 
 - **Real-time notes**: shows Original Resin, Realm Currency, the Parametric Transformer, commissions, weekly boss discounts and expeditions
-- **Daily check-in**: check in with one click, or turn on auto check-in, which runs at about 00:01 (UTC+8) each day and catches up when Chrome next starts (off by default)
-- **Check-in history**: shows the official records, including check-ins not made with this extension
-- **Auto redeem**: when turned on, checks for new codes every 3 hours and each time Chrome starts (off by default)
-- **Manual redeem**: paste a code or an official redeem link
-- **Switching accounts**: opens the official pages so you can sign in to another account, and remembers the character you last chose for each one
-- **Redeem history**: shows the results for the selected character, with the items, amounts and icons you received
-- **Player lookup**: enter a UID to see a player's public level, achievements, Spiral Abyss, Imaginarium Theater, Stygian Onslaught and showcased characters with their levels, constellations and elements, or open them on Enka.Network
-- **Favorite players**: click the star to save up to 30 players, add a note to each, and drag to reorder them
+- **Daily check-in**: check in with one click or automatically, and see your official check-in history
+- **Codes**: finds and redeems new codes automatically, or paste one yourself, and records each result and its rewards
+- **Player lookup**: enter a UID to see a player's public level, achievements, Spiral Abyss, Imaginarium Theater, Stygian Onslaught and showcased characters
+- **Favorite players**: save up to 30 players, add a note to each, and drag to reorder them
 - **Character export**: save the level, constellation, talents, weapon, stats and artifacts of all your characters as a CSV file that opens in Excel
-- **Hidden UID**: shown as `*****` by default. Use the eye icon to switch
-- **No repeat attempts**: codes that are already redeemed, expired or invalid are remembered and not tried again
-- **Icon alert**: when the sign-in for auto check-in or auto redeem has expired, or check-in needs human verification, a "!" appears on the toolbar icon and a dot on the matching tab
-- **Desktop notifications**: tells you about successful check-ins and redemptions, expired sign-ins and human verification. You can limit them to when you're needed or turn them off
-- **Multiple characters**: choose which character to redeem for and see notes for. Check-in is once a day for the whole account, on any server
-- **Light and dark mode**: follows your system by default, or switch manually
-- **Update notice**: shows next to the version number when a new version is out. Click the version number to open the download page
-- **English and Chinese**: follows Chrome's language by default, or switch with the button at the top right
+- **Notifications**: tells you when a check-in or redemption succeeds or needs your attention. You can limit these or turn them off
+- **Multiple accounts and characters**: switch between them, and the extension remembers the character you last chose for each account
+- **Interface**: English and Chinese, light and dark mode, with your UID hidden by default
+
+Auto check-in and auto redeem are off by default.
 
 ## Installation
 
@@ -66,22 +53,48 @@ Notes and check-in use HoYoLAB, and redeeming uses the official redemption page.
 2. Click **Not signed in** to open the matching official page, sign in, then open the extension again.
 3. Choose a character. Notes and auto redeem use this character.
 
+When a sign-in expires or human verification is needed, a "!" appears on the toolbar icon and a dot on the matching tab.
+
 ### Notes
 
 Notes are requested when you open the extension. Opening it again within 5 minutes reuses the last result, and **Refresh** updates it right away. Real-Time Notes must be turned on in your Battle Chronicle settings on HoYoLAB.
 
 ### Check-in
 
-Click **Check in now**, or turn on **Auto check-in**. If HoYoLAB asks for human verification, the extension stops and tells you, a "!" appears on the toolbar icon, and the button changes to **Check in on HoYoLAB**. After checking in there, open the extension again and the "!" goes away.
+Click **Check in now**, or turn on **Auto check-in**. Check-in is once a day for the whole account, on any server.
+
+If HoYoLAB asks for human verification, the extension stops and the button changes to **Check in on HoYoLAB**. After checking in there, open the extension again and the alert goes away.
+
+<details>
+<summary><b>How auto check-in works</b></summary>
+
+1. Between 00:01 and 00:02 (UTC+8) each day, and each time Chrome starts, it looks up whether you have checked in today.
+2. It checks in only if you haven't, then looks again to confirm that HoYoLAB recorded it.
+3. If the connection fails, it retries after 5 minutes, then at growing intervals of up to 3 hours.
+4. If HoYoLAB asks for human verification, it doesn't try again that day.
+
+</details>
 
 ### Redeeming
 
 - **Automatically**: turn on **Auto redeem**. The extension checks for new codes and redeems them right away, then again every 3 hours and each time Chrome starts.
-- **Manually**: click **Check for new codes** to redeem every new code, or paste a code yourself.
+- **Manually**: click **Check for new codes** to redeem every new code, or paste a code or an official redeem link.
+
+Codes that are already redeemed, expired or invalid are remembered and not tried again.
 
 Check-in and code rewards are both sent to your in-game mail:
 
-<img src="docs/mailbox.jpg" width="640" alt="In-game mailbox with code redemption rewards" />
+<img src="docs/mailbox.jpg" width="320" alt="In-game mailbox with code redemption rewards" />
+
+<details>
+<summary><b>How auto redeem works</b></summary>
+
+1. Gets code lists from two APIs, then merges them and removes duplicates. If one is unavailable, it uses the other.
+2. Skips codes already handled for the selected character.
+3. Redeems codes one at a time, 6 seconds apart, up to 20 per check.
+4. Records the results. It stops until the next check if your sign-in has expired, the connection fails, or two results in a row are unclear.
+
+</details>
 
 ### Players
 
@@ -119,24 +132,8 @@ The extension does not update itself. When **Update** appears next to the versio
 
 > [!WARNING]
 > Don't click **Remove**, which deletes your redeem history, favorite players and settings.
->
-> When you update from v0.6.1 or earlier, Chrome treats the new version as a separate extension. Your redeem history and settings start over, so turn auto redeem on again. The old extension is turned off and can be removed. From v0.7.0 the extension ID is fixed, so later updates and folder changes keep everything.
 
-## How it works
-
-### Auto check-in
-
-1. Between 00:01 and 00:02 (UTC+8) each day, and each time Chrome starts, it looks up whether you have checked in today.
-2. It checks in only if you haven't, then looks again to confirm that HoYoLAB recorded it.
-3. If the connection fails, it retries after 5 minutes, then at growing intervals of up to 3 hours.
-4. If HoYoLAB asks for human verification, it doesn't try again that day.
-
-### Auto redeem
-
-1. Gets code lists from two APIs, then merges them and removes duplicates. If one is unavailable, it uses the other.
-2. Skips codes already handled for the selected character.
-3. Redeems codes one at a time, 6 seconds apart, up to 20 per check.
-4. Records the results. It stops until the next check if your sign-in has expired, the connection fails, or two results in a row are unclear.
+When you update from v0.6.1 or earlier (then called "Genshin Code Redeemer"), your redeem history and settings start over, so turn auto redeem on again. You can remove the old extension, which is turned off.
 
 ## Privacy
 
@@ -147,7 +144,8 @@ The extension does not update itself. When **Update** appears next to the versio
 - Exported character data goes straight into a file. It isn't uploaded, and the extension keeps no copy. It is read only when you click **Export characters**.
 - Other third-party sites are used only to download public data. As with any website you visit, they can see your IP address.
 
-### Sites it connects to
+<details>
+<summary><b>Sites it connects to</b></summary>
 
 | Site | Purpose |
 |---|---|
@@ -165,7 +163,10 @@ The extension does not update itself. When **Update** appears next to the versio
 | `genshin.hoyoverse.com` | The Genshin Impact icon in the popup |
 | Other `hoyoverse.com` image addresses | Icons for check-in rewards and expedition characters |
 
-### Permissions
+</details>
+
+<details>
+<summary><b>Permissions</b></summary>
 
 | Permission | Purpose |
 |---|---|
@@ -173,6 +174,8 @@ The extension does not update itself. When **Update** appears next to the versio
 | `alarms` | Checks in and looks for new codes on a schedule |
 | `notifications` | Shows desktop notifications |
 | `declarativeNetRequestWithHostAccess` | Tells Enka this tool's name and version when looking up players, as Enka asks. It doesn't affect the pages you visit |
+
+</details>
 
 ## Known limitations
 
@@ -187,6 +190,9 @@ The extension does not update itself. When **Update** appears next to the versio
 ## Project structure
 
 Plain JavaScript with no dependencies and no build step.
+
+<details>
+<summary><b>Files</b></summary>
 
 | File | Contents |
 |---|---|
@@ -204,6 +210,8 @@ Plain JavaScript with no dependencies and no build step.
 | `theme.js` | Light and dark mode |
 | `i18n.js` | Chinese and English interface text |
 | `_locales` | Name and description shown on Chrome's extensions page |
+
+</details>
 
 ## Credits
 
