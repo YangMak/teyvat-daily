@@ -11,17 +11,22 @@ Only the global version (HoYoverse accounts) is supported. Mainland China server
 
 ## Screenshots
 
-| Notes | Check-in | Redeem |
+| Notes | Events | Check-in |
 |:---:|:---:|:---:|
-| <img src="docs/notes-en.png" width="260" alt="Notes tab with Original Resin, Realm Currency, transformer, commissions, weekly bosses and expeditions" /> | <img src="docs/checkin-en.png" width="260" alt="Check-in tab with today's status and reward, auto check-in switch, history button and check in button" /> | <img src="docs/redeem-en.png" width="260" alt="Redeem tab with the next check countdown, auto redeem switch, code field, history button and check button" /> |
+| <img src="docs/notes-en.png" width="260" alt="Notes tab with Original Resin, Realm Currency, transformer, commissions, weekly bosses and expeditions" /> | <img src="docs/events-en.png" width="260" alt="Events page with progress and time left for Archon Quests, To Temper Thyself, Imaginarium Theater, Dire Prestige, Spiral Abyss and Stygian Onslaught" /> | <img src="docs/checkin-en.png" width="260" alt="Check-in tab with today's status and reward, auto check-in switch, history button and check in button" /> |
 
-| Redeem history | Players | Player |
-|:---:|:---:|:---:|
-| <img src="docs/history-en.png" width="260" alt="Redeem history with the result and items received for each of the selected character's codes" /> | <img src="docs/players-en.png" width="260" alt="Players tab with a UID field, your own character, and favorite players with notes" /> | <img src="docs/player-en.png" width="260" alt="Your own player details with levels, achievements, Spiral Abyss, Theater, Stygian, showcased characters and the export button" /> |
+| Redeem | Redeem history |
+|:---:|:---:|
+| <img src="docs/redeem-en.png" width="260" alt="Redeem tab with the next check countdown, auto redeem switch, code field, history button and check button" /> | <img src="docs/history-en.png" width="260" alt="Redeem history with the result and items received for each of the selected character's codes" /> |
+
+| Players | Player |
+|:---:|:---:|
+| <img src="docs/players-en.png" width="260" alt="Players tab with a UID field, your own character, and favorite players with notes" /> | <img src="docs/player-en.png" width="260" alt="Your own player details with levels, achievements, Spiral Abyss, Theater, Stygian, showcased characters and the export button" /> |
 
 ## Features
 
 - **Real-time notes**: shows Original Resin, Realm Currency, the Parametric Transformer, commissions, weekly boss discounts and expeditions
+- **Events**: shows progress and time left for Archon Quests, To Temper Thyself, Imaginarium Theater, Dire Prestige, Spiral Abyss and Stygian Onslaught
 - **Daily check-in**: check in with one click or automatically, and see your official check-in history
 - **Codes**: finds and redeems new codes automatically, or paste one yourself, and records each result and its rewards
 - **Player lookup**: enter a UID to see a player's public level, achievements, Spiral Abyss, Imaginarium Theater, Stygian Onslaught and showcased characters
@@ -53,11 +58,15 @@ Notes and check-in use HoYoLAB, and redeeming uses the official redemption page.
 2. Click **Not signed in** to open the matching official page, sign in, then open the extension again.
 3. Choose a character. Notes and auto redeem use this character.
 
-When a sign-in expires or human verification is needed, a "!" appears on the toolbar icon and a dot on the matching tab.
+When a sign-in expires or human verification is needed, a red "!" appears on the toolbar icon and a red dot on the matching tab.
+
+After a successful auto check-in or auto redeem, a yellow dot appears on the matching tab and **New!** on its history button. Opening the tab clears the dot, and opening the history clears **New!**.
 
 ### Notes
 
 Notes are requested when you open the extension. Opening it again within 5 minutes reuses the last result, and **Refresh** updates it right away. Real-Time Notes must be turned on in your Battle Chronicle settings on HoYoLAB.
+
+Click **Events** to see what is running now, ordered by end time. Events disappear when they end. When a new period starts or new Archon Quests appear, the button shows **New!** until you open the page. To find new events, the extension checks at most once a day per character when you open it, and once more after an event ends. It never checks in the background.
 
 ### Check-in
 
@@ -138,7 +147,7 @@ When you update from v0.6.1 or earlier (then called "Genshin Code Redeemer"), yo
 ## Privacy
 
 - The extension never reads or stores your password or the contents of your cookies. Your browser attaches your sign-in to requests, and only to those sent to HoYoverse, including HoYoLAB.
-- Your character's UID is sent to HoYoverse only when redeeming, looking up notes and exporting characters. Codes are sent only when redeeming.
+- Your character's UID is sent to HoYoverse only when redeeming, looking up notes and events, and exporting characters. Codes are sent only when redeeming.
 - Looking up a player sends that UID to Enka.Network, without your sign-in. This happens only when you click **Look up**, your own character or a favorite player, never in the background.
 - Your history, settings, your own character's lookup results, and your favorite players and notes stay on your computer. There is no tracking or analytics. Data for players you haven't added to favorites is kept only until Chrome closes.
 - Exported character data goes straight into a file. It isn't uploaded, and the extension keeps no copy. It is read only when you click **Export characters**.
@@ -153,7 +162,7 @@ When you update from v0.6.1 or earlier (then called "Genshin Code Redeemer"), yo
 | `public-operation-hk4e.hoyoverse.com` | Redeems codes |
 | `sg-hk4e-api.hoyolab.com` | Check-in, its status and history |
 | `api-account-os.hoyolab.com` | Compares the check-in and redeem accounts, and confirms the characters are yours before an export |
-| `sg-public-api.hoyolab.com` | Real-time notes, character export |
+| `sg-public-api.hoyolab.com` | Real-time notes, events, character export |
 | `hoyo-codes.seria.moe` | Codes and rewards |
 | `api.ennead.cc` | Codes and rewards |
 | `gi.yatta.moe` | Item and character names and icons |
@@ -161,7 +170,8 @@ When you update from v0.6.1 or earlier (then called "Genshin Code Redeemer"), yo
 | `raw.githubusercontent.com` | Downloads Enka's list of profile pictures |
 | `api.github.com` | Looks up the latest version when you open the extension, at most once a day |
 | `genshin.hoyoverse.com` | The Genshin Impact icon in the popup |
-| Other `hoyoverse.com` image addresses | Icons for check-in rewards and expedition characters |
+| Other `hoyoverse.com` image addresses | Icons for check-in rewards, expedition characters, weekly bosses and events |
+| Other `hoyolab.com` image addresses | Icons for commissions and events |
 
 </details>
 
@@ -201,6 +211,7 @@ Plain JavaScript with no dependencies and no build step.
 | `hoyo.js` | Character and redemption requests, result handling |
 | `hoyolab.js` | HoYoLAB check-in |
 | `notes.js` | Real-time notes |
+| `events.js` | Event progress and icons |
 | `records.js` | Reads your own characters for the export |
 | `csv.js` | Turns character data into CSV |
 | `players.js` | Player lookup, character names and icons |

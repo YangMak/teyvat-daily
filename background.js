@@ -1,4 +1,5 @@
 import { getRedeemAlert, getRoles, giftPage, parseCode, pickRole, redeem } from "./hoyo.js";
+import { getEvents } from "./events.js";
 import {
   CHECKIN_UTC_OFFSET_MS,
   checkIn,
@@ -42,8 +43,8 @@ const nextCheckinDay = () => (checkinDay() + 1) * DAY_MS - CHECKIN_UTC_OFFSET_MS
 // 簽到或兌換需要使用者處理時顯示
 async function showBadge() {
   const [checkinAlert, redeemAlert] = await Promise.all([getCheckinAlert(), getRedeemAlert()]);
-  await chrome.action.setBadgeBackgroundColor({ color: "#ffc53d" });
-  await chrome.action.setBadgeTextColor({ color: "#2b1d00" });
+  await chrome.action.setBadgeBackgroundColor({ color: "#d92d36" });
+  await chrome.action.setBadgeTextColor({ color: "#ffffff" });
   await chrome.action.setBadgeText({ text: checkinAlert || redeemAlert ? "!" : "" });
   // 人機驗證只影響當天，換日時清除
   if (checkinAlert === "captcha") {
@@ -146,9 +147,13 @@ async function redeemManually(input, role) {
   return entry;
 }
 
-async function notify(id, key, params) {
+// 通知中心還留著相同代號的通知時，Windows 只會取代內容，不會跳出來，所以每次都用新的代號
+async function notify(kind, key, params) {
   const lang = await getLang();
-  await chrome.notifications.create(id, {
+  const shown = Object.keys(await chrome.notifications.getAll());
+  const older = shown.filter((id) => id.split(":")[0] === kind);
+  await Promise.all(older.map((id) => chrome.notifications.clear(id)));
+  await chrome.notifications.create(`${kind}:${Date.now()}`, {
     type: "basic",
     iconUrl: "icon128.png",
     title: translate(lang, "appName"),
@@ -207,7 +212,12 @@ async function checkCodes() {
     }
     tried++;
     await record({ ...result, code, uid: role.uid, time: Date.now(), auto: true });
-    if (result.status === "success") redeemed.push(code);
+    if (result.status === "success") {
+      redeemed.push(code);
+      // 小視窗用來提示有新的紀錄，依角色分開
+      const { newRedeems = {} } = await store.get("newRedeems");
+      await store.set({ newRedeems: { ...newRedeems, [role.uid]: Date.now() } });
+    }
     unclear = result.final ? 0 : unclear + 1;
     if (unclear >= 2) {
       stopped = { key: "paused" };
@@ -320,6 +330,7 @@ async function tryCheckIn() {
   if (status !== "success" && status !== "used") return "retry";
 
   await store.remove("checkinReminded");
+  if (status === "success") await store.set({ newCheckin: Date.now() });
   if (status === "success" && (await getNotices()) === "all") {
     await notify("checkin", "checkinNotice", { award });
   }
@@ -366,16 +377,36 @@ function runAutoCheckIn() {
 
 // 只在小視窗需要時查詢，5 分鐘內重複打開會沿用上次的結果
 async function loadNotes({ role, refresh }) {
+  const lang = await getLang();
   const { notes: saved } = await chrome.storage.session.get("notes");
   const age = Date.now() - saved?.notes.time;
-  if (!refresh && saved?.uid === role.uid && age >= 0 && age < NOTES_CACHE_MS) {
+  // 只有魔神任務的章節名稱和語言有關
+  const readable = saved?.lang === lang || !saved?.notes.quests?.chapter;
+  if (!refresh && readable && saved?.uid === role.uid && age >= 0 && age < NOTES_CACHE_MS) {
     return { notes: saved.notes };
   }
-  const result = await getNotes(role);
+  const result = await getNotes(role, lang);
   if (result.notes) {
-    await chrome.storage.session.set({ notes: { uid: role.uid, notes: result.notes } });
+    await chrome.storage.session.set({ notes: { uid: role.uid, lang, notes: result.notes } });
   }
   return result;
+}
+
+// 打開小視窗時每個角色一天最多查一次，有活動結束後會再查；打開活動頁時沿用 5 分鐘內的結果
+async function loadEvents({ role, opened }) {
+  const { calendars = {} } = await store.get("calendars");
+  const saved = calendars[role.uid];
+  const now = Date.now();
+  const older = (time, limit) => !time || Math.abs(now - time) >= limit;
+  const ended = saved?.events?.some(({ end }) => end <= now && end > saved.tried);
+  const due = opened ? older(saved?.time, NOTES_CACHE_MS) : older(saved?.tried, DAY_MS) || ended;
+  if (!due) return { events: saved.events, time: saved.time };
+
+  const { events, error } = await getEvents(role);
+  const entry = events ? { events, time: now, tried: now } : { ...saved, tried: now };
+  const { calendars: latest = {} } = await store.get("calendars");
+  await store.set({ calendars: { ...latest, [role.uid]: entry } });
+  return { events: entry.events, time: entry.time, error };
 }
 
 // ---- 玩家 ----
@@ -451,8 +482,9 @@ chrome.alarms.onAlarm.addListener((alarm) => {
 
 chrome.notifications.onClicked.addListener(async (id) => {
   chrome.notifications.clear(id);
-  if (id === "login") chrome.tabs.create({ url: giftPage(await getLang()) });
-  if (id === "checkin-login" || id === "checkin-captcha") {
+  const [kind] = id.split(":");
+  if (kind === "login") chrome.tabs.create({ url: giftPage(await getLang()) });
+  if (kind === "checkin-login" || kind === "checkin-captcha") {
     chrome.tabs.create({ url: checkinPage(await getLang()) });
   }
 });
@@ -466,6 +498,7 @@ const handlers = {
   checkinRecords: ({ page }) => getRecords(page),
   checkin: () => runCheckIn(),
   notes: (message) => loadNotes(message),
+  events: (message) => loadEvents(message),
   player: (message) => loadPlayer(message),
   autoCheckin: () => alarmsReady.then(runAutoCheckIn),
 };

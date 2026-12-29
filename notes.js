@@ -2,6 +2,7 @@ import { networkError } from "./hoyo.js";
 
 // HoYoLAB 即時便箋，使用瀏覽器在 hoyolab.com 的登入狀態。
 const API = "https://sg-public-api.hoyolab.com/event/game_record/app/genshin/api/dailyNote";
+const LANGS = { zh: "zh-tw", en: "en-us" };
 const TIMEOUT_MS = 15000;
 const RESIN_MS = 8 * 60 * 1000; // 每 8 分鐘回復 1 點
 
@@ -24,6 +25,30 @@ export const RECORD_RESULTS = {
   1028: { status: "error", key: "tooOften" },
   10101: { status: "error", key: "tooOften" },
 };
+
+/** 礪行修遠：一週七天中完成幾天。不在活動期間或還沒解鎖時回傳 null。 */
+function parsePractice(data) {
+  if (!data?.is_active_period || !data.unlock) return null;
+  return {
+    done: Math.min(data.progress_current, data.progress_total),
+    total: data.progress_total,
+    periodDone: data.period_progress_current,
+    periodTotal: data.period_progress_total,
+    days: data.progress_current_arr ?? [], // 已完成的是星期幾，星期一是 1
+    today: data.current_weekday,
+  };
+}
+
+/** 魔神任務：是否全部完成，沒完成時附上目前的章節。 */
+function parseQuests(data) {
+  if (!data) return null;
+  const { chapter_num: number, chapter_title: title } = data.list?.[0] ?? {};
+  return {
+    open: Boolean(data.is_open_archon_quest),
+    done: Boolean(data.is_finish_all_mainline && data.is_finish_all_interchapter),
+    chapter: [number, title].filter(Boolean).join(" "),
+  };
+}
 
 // 把官方的剩餘秒數換成固定的時刻，之後不用重新查詢也能推算
 function parse(data, time) {
@@ -61,15 +86,18 @@ function parse(data, time) {
         doneAt: item.status === "Finished" ? time : at(item.remained_time),
       })),
     },
+    practice: parsePractice(data.week_active_progress),
+    quests: parseQuests(data.archon_quest_progress),
   };
 }
 
-/** 回傳 { notes } 或 { error }。 */
-export async function getNotes({ uid, region }) {
+/** 回傳 { notes } 或 { error }，章節名稱使用指定的語言。 */
+export async function getNotes({ uid, region }, lang) {
   try {
     const response = await fetch(`${API}?${new URLSearchParams({ server: region, role_id: uid })}`, {
       credentials: "include",
       cache: "no-store",
+      headers: { "x-rpc-language": LANGS[lang] },
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);

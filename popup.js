@@ -1,3 +1,4 @@
+import { ABYSS_STAR, ICONS, stygianBadge, theaterBadge } from "./events.js";
 import { classify, getRedeemAlert, giftPage, pickRole, rememberRole } from "./hoyo.js";
 import { checkinPage, getCheckinAlert } from "./hoyolab.js";
 import { getLang, translate, translateAll } from "./i18n.js";
@@ -29,9 +30,17 @@ let checkin = null; // 簽到狀態與紀錄
 let checkinPages = 1; // 已載入幾頁簽到紀錄
 let checkinResult = null;
 let checkinAlert = null; // 簽到需要使用者處理的原因：captcha、login
+let redeemAlert = false; // 兌換的登入是否過期
+let newCheckin; // 上次自動簽到成功的時間
+let newRedeems = {}; // 每個角色上次自動兌換成功的時間
+let seen = {}; // 已經看過的時間：{ checkin 或 UID: { tab, records } }
 let autoCheckingIn = false;
 let notes = null; // 即時便箋：{ uid, notes?, error? }
 let notesLoading = null; // 正在查詢的 UID
+let calendar = null; // 活動日曆：{ uid, events?, time?, error? }
+let calendarLoading = null; // 正在查詢的 UID
+let calendarWanted = false; // 查詢途中打開了活動頁，查完再確認一次是否夠新
+let seenEvents = {}; // 每個角色上次打開活動頁時有哪些活動
 let player = null; // 正在查看的玩家：{ data, error? }
 let playerMessage = null;
 let exporting = false; // 正在匯出角色資料
@@ -238,6 +247,7 @@ async function roleChanged() {
   if (!$("panel-notes").hidden) loadNotes();
   showMyPlayer();
   showPlayer();
+  showDots();
   await Promise.all([role && store.set({ savedRole: role }), showHistory()]);
 }
 
@@ -321,19 +331,39 @@ const OPEN_ICON = $("switch-checkin").querySelector("path").getAttribute("d");
 const needsVerification = () =>
   checkinAlert === "captcha" && !checkin?.error && !checkin?.signed;
 
-// 分頁旁的小圓點
-function showDot(id, alert) {
-  $(id).classList.toggle("alert", Boolean(alert));
-  $(id).title = alert ? t("needsYou") : "";
+// 切到分頁後圓點消失，打開紀錄後按鈕上的 New! 消失
+function showNews(name, key, time, alert) {
+  const tab = $(`tab-${name}`);
+  const looked = { ...seen[key] };
+  if (tab.getAttribute("aria-selected") === "true") looked.tab = time;
+  if (!$(`${name}-sheet`).hidden) looked.records = time;
+  if (time && (looked.tab !== seen[key]?.tab || looked.records !== seen[key]?.records)) {
+    seen = { ...seen, [key]: looked };
+    store.set({ seen });
+  }
+  const fresh = Boolean(time) && looked.tab !== time;
+  tab.classList.toggle("alert", Boolean(alert));
+  tab.classList.toggle("fresh", !alert && fresh);
+  tab.title = alert ? t("needsYou") : fresh ? t("newResult") : "";
+  $(`${name}-new`).hidden = !time || looked.records === time;
+}
+
+// 簽到是整個帳號共用，兌換依角色分開
+function showDots() {
+  const uid = currentRole()?.uid;
+  showNews("checkin", "checkin", newCheckin, checkinAlert);
+  showNews("redeem", uid, newRedeems[uid], redeemAlert);
+  showEventsNew();
 }
 
 async function updateRedeemAlert() {
-  showDot("tab-redeem", await getRedeemAlert());
+  redeemAlert = await getRedeemAlert();
+  showDots();
 }
 
 function showCheckinAlert() {
   const verify = needsVerification();
-  showDot("tab-checkin", checkinAlert);
+  showDots();
   $("checkin").classList.toggle("warn", verify);
   $("checkin").querySelector("span").textContent = t(verify ? "checkinGo" : "checkinNow");
   $("checkin").querySelector("path").setAttribute("d", verify ? OPEN_ICON : CHECKIN_ICON);
@@ -578,6 +608,9 @@ function showNoteValues({ resin, coin, transformer, tasks, bosses, expeditions }
     const src = itemIcon(item);
     if ($(`${id}-icon`).src !== src) $(`${id}-icon`).src = src;
   }
+  for (const id of ["tasks", "bosses"]) {
+    if ($(`${id}-icon`)?.src === "") loadIcon($(`${id}-icon`), id);
+  }
 
   const resinNow = currentResin(resin, now);
   showAmount("resin", resinNow, resin.max);
@@ -635,11 +668,21 @@ function showNotes() {
     : notesLoading
       ? t("loading")
       : text || t("updated", { time: formatClock(values.time) });
+  $("notes-updated").title = values ? text : ""; // 原因太長時只顯示兩行
   const page = needRedeemLogin ? "goLogin" : NOTES_LINKS[error?.status];
-  $("notes-page").hidden = !page;
+  $("notes-page").hidden = !page || Boolean(values);
   $("notes-page").textContent = page ? t(page) : "";
   $("notes-page").value = page ?? "";
+  // 有資料時版面沒有空間放按鈕，改為點原因前往
+  const linked = Boolean(values && page && !notesLoading);
+  $("notes-updated").hidden = linked;
+  $("notes-reason").hidden = !linked;
+  $("notes-reason").textContent = linked ? text : "";
+  $("notes-reason").title = linked ? `${t(page)}\n${text}` : "";
+  $("notes-reason").value = page ?? "";
   $("notes-refresh").disabled = Boolean(notesLoading) || !role?.region;
+  $("events-open").disabled = !values;
+  showEvents();
 }
 
 let notesRequest = 0;
@@ -666,10 +709,267 @@ async function loadNotes(refresh = false) {
   notes = { uid: role.uid, notes: result.notes ?? previous, error: result.error };
   notesLoading = null;
   showNotes();
+  showDots();
+  if (result.notes) loadEvents(!$("events-sheet").hidden);
+}
+
+// ---- 活動 ----
+
+// 官方圖片無法載入時使用
+const LINE_ICONS = {
+  tasks: "M6 3h12v18H6zM9 8h6M9 12h6M9 16h3",
+  bosses: "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4",
+  quests: "M12 3l9 9-9 9-9-9zM12 8v5M12 16v.01",
+  practice: "M9 3h6M10 3v4l-5 6 7 8 7-8-5-6V3",
+  theater: "M4 5c5 2 11 2 16 0v7c0 5-4 8-8 8s-8-3-8-8zM8 10h2M14 10h2M9 14c2 2 4 2 6 0",
+  abyss: "M12 3l2.6 5.6 6 .7-4.4 4.2 1.2 6-5.4-3-5.4 3 1.2-6-4.4-4.2 6-.7z",
+  stygian: "M5 19 19 5M14 5h5v5M19 19 5 5M10 5H5v5",
+  prestige: "M4 4h16v16H4zM12 8l4 4-4 4-4-4z",
+};
+
+function lineIcon(path) {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("aria-hidden", "true");
+  const line = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  line.setAttribute("d", path);
+  svg.append(line);
+  return svg;
+}
+
+const brokenIcons = new Set(); // 這次打開後無法載入的圖片，不再重試
+
+function loadIcon(image, id) {
+  image.alt = "";
+  image.referrerPolicy = "no-referrer";
+  image.addEventListener("error", () => {
+    brokenIcons.add(id);
+    image.replaceWith(lineIcon(LINE_ICONS[id]));
+  }, { once: true });
+  image.src = ICONS[id];
+}
+
+function eventIcon(id) {
+  if (brokenIcons.has(id)) return lineIcon(LINE_ICONS[id]);
+  const image = document.createElement("img");
+  image.className = id;
+  loadIcon(image, id);
+  return image;
+}
+
+function badgeImage(src, large) {
+  const image = document.createElement("img");
+  image.alt = "";
+  image.referrerPolicy = "no-referrer";
+  image.className = large ? "event-badge large" : "event-badge";
+  image.addEventListener("error", () => image.remove());
+  image.src = src;
+  return image;
+}
+
+// 剩餘時間用最大的單位顯示，不足 1 分鐘時算 1 分鐘
+function formatLeft(ms) {
+  const units = [["Day", DAY_MS], ["Hour", 60 * 60 * 1000], ["Minute", 60 * 1000]];
+  const [unit, size] = units.find(([, size]) => ms >= size) ?? units[2];
+  return t("timeLeft", { unit, count: Math.max(1, Math.floor(ms / size)) });
+}
+
+// 礪行修遠的一週：完成的日子打勾，今天還沒完成是星星，其他是圓點
+function weekTrack({ days, today }) {
+  const track = document.createElement("span");
+  track.className = "week";
+  track.title = t("practiceWeek", { count: days.length });
+  for (let day = 1; day <= 7; day++) {
+    if (days.includes(day)) {
+      const mark = lineIcon("M5 13l5 5 9-12");
+      mark.setAttribute("class", "done");
+      track.append(mark);
+    } else if (day === today) {
+      const mark = lineIcon("M12 2c1 7 3 9 10 10-7 1-9 3-10 10-1-7-3-9-10-10 7-1 9-3 10-10z");
+      mark.setAttribute("class", "today");
+      track.append(mark);
+    } else {
+      track.append(document.createElement("i"));
+    }
+  }
+  return track;
+}
+
+const EVENT_VIEWS = {
+  quests: ({ open, done, chapter }) => ({
+    name: t("quests"),
+    value: t(!open ? "notUnlocked" : done ? "questsDone" : "questsPending"),
+    done: open && done,
+    note: done || !chapter ? t("questsHint") : chapter,
+  }),
+  practice: ({ done, total, periodDone, periodTotal, days, today }) => ({
+    name: t("practice"),
+    value: `${done} / ${total}`,
+    done: done >= total,
+    note: t("practicePeriod", { periodDone, periodTotal }),
+    extra: weekTrack({ days, today }),
+  }),
+  theater: (event) => {
+    const lunar = event.difficulty === 5; // 月諭模式多兩場聖牌挑戰
+    return {
+      name: t("theaterFull"),
+      value: !event.act ? t("notTried") : t(lunar ? "theaterCards" : "theaterAct", event),
+      done: event.act >= 10 && (!lunar || event.cards >= 2),
+      badge: event.act && theaterBadge(event),
+      hint: event.act && t("theaterMode", event),
+    };
+  },
+  abyss: ({ stars, max }) => ({
+    name: t("abyssFull"),
+    value: `${stars} / ${max}`,
+    done: stars >= max,
+    badge: ABYSS_STAR,
+  }),
+  stygian: (event) => ({
+    name: t("stygianFull"),
+    value: !event.difficulty ? t("notTried") : t("seconds", event),
+    badge: event.difficulty && stygianBadge(event),
+    large: true,
+    hint: event.difficulty && t("stygianLevel", event),
+  }),
+  prestige: ({ current, max }) => ({
+    name: t("prestige"),
+    value: `${current} / ${max}`,
+    done: current >= max,
+  }),
+};
+
+function eventRow(event) {
+  const view = EVENT_VIEWS[event.id](event);
+  const row = document.createElement("div");
+  row.className = "event";
+
+  const about = document.createElement("div");
+  const name = document.createElement("strong");
+  name.textContent = view.name;
+  const note = document.createElement("small");
+  note.textContent = view.note ?? t("endsAt", { time: formatDay(event.end) });
+  note.title = note.textContent;
+  about.append(name, note);
+
+  const progress = document.createElement("div");
+  const value = document.createElement("strong");
+  value.className = view.done ? "ok" : "";
+  value.title = view.hint || "";
+  value.append(view.value);
+  if (view.badge) value.append(badgeImage(view.badge, view.large));
+  progress.append(value);
+  if (view.extra) progress.append(view.extra);
+  else if (event.end) {
+    const left = document.createElement("small");
+    left.textContent = formatLeft(event.end - Date.now());
+    progress.append(left);
+  }
+  row.append(eventIcon(event.id), about, progress);
+  return row;
+}
+
+// 魔神任務和礪行修遠來自便箋，固定在最前面；其他依結束時間排列，結束後不顯示
+function currentEvents() {
+  const uid = currentRole()?.uid;
+  const values = notes?.uid === uid ? notes?.notes : null;
+  const listed = calendar?.uid === uid ? calendar?.events : null;
+  if (!values) return { events: [], complete: false };
+  const now = Date.now();
+  const timed = (listed ?? []).filter(({ end }) => end > now).sort((a, b) => a.end - b.end);
+  return {
+    events: [
+      ...(values.quests ? [{ id: "quests", ...values.quests }] : []),
+      ...(values.practice ? [{ id: "practice", ...values.practice }] : []),
+      ...timed,
+    ],
+    complete: Boolean(listed),
+  };
+}
+
+function showEvents() {
+  if ($("events-sheet").hidden) return;
+  const { events, complete } = currentEvents();
+  const uid = currentRole()?.uid;
+  const { error, time } = calendar?.uid === uid ? calendar : {};
+  const text = error ? t(error.key, error.params) : "";
+  const loading = calendarLoading === uid || (notesLoading === uid && !events.length);
+  const rows = events.map(eventRow);
+  // 還沒有日曆資料時，原因完整顯示在清單下方；有上次的資料時只在標題列提醒
+  if (text && !complete) {
+    const reason = document.createElement("p");
+    reason.className = "bad";
+    reason.textContent = text;
+    rows.push(reason);
+  }
+  $("events").replaceChildren(...rows);
+  $("events-updated").className = text ? "bad" : "";
+  $("events-updated").textContent = loading
+    ? t("loading")
+    : complete
+      ? text || t("updated", { time: formatDay(time) })
+      : "";
+  $("events-updated").title = $("events-updated").textContent;
+}
+
+// 用來判斷有沒有新活動：換新一期、重新開放，或全部完成後又有新的魔神任務
+const eventKeys = (events) =>
+  events.flatMap(({ id, period, open, done }) => {
+    if (id === "prestige") return []; // 和幽境危戰同時開始
+    if (id === "quests") return open && !done ? [id] : [];
+    return [period ? `${id}:${period}` : id];
+  });
+
+function showEventsNew() {
+  const uid = currentRole()?.uid;
+  const { events, complete } = currentEvents();
+  if (!complete) {
+    $("events-new").hidden = true;
+    return;
+  }
+  const keys = eventKeys(events);
+  const looked = seenEvents[uid];
+  // 第一次使用時不算新的；已經結束的活動要忘記，重新開放時才會再提醒
+  const next = !looked || !$("events-sheet").hidden ? keys : looked.filter((key) => keys.includes(key));
+  if (next.join() !== looked?.join()) {
+    seenEvents = { ...seenEvents, [uid]: next };
+    store.set({ seenEvents });
+  }
+  $("events-new").hidden = keys.every((key) => next.includes(key));
+  $("events-open").title = $("events-new").hidden ? "" : t("newEvents");
+}
+
+// opened 是使用者打開了活動頁；沒打開時只為了知道有沒有新活動，一天最多查一次
+async function loadEvents(opened) {
+  const role = currentRole();
+  if (!role?.region) return;
+  const { uid } = role;
+  if (calendarLoading === uid) {
+    calendarWanted ||= opened;
+    showEvents();
+    return;
+  }
+  calendarLoading = uid;
+  calendarWanted = false;
+  showEvents();
+  let result;
+  try {
+    result = await chrome.runtime.sendMessage({ type: "events", role, opened });
+  } catch (error) {
+    result = { error: pluginError(error) };
+  }
+  if (result.status) result = { error: result };
+  if (calendarLoading !== uid) return; // 期間已換成其他角色
+  calendarLoading = null;
+  const previous = calendar?.uid === uid ? calendar : {};
+  calendar = { uid, events: previous.events, time: previous.time, ...result };
+  showEvents();
+  showDots();
+  if (calendarWanted) loadEvents(true);
 }
 
 $("notes-refresh").addEventListener("click", () => loadNotes(true));
-for (const button of [$("notes-page"), $("export-page")]) {
+for (const button of [$("notes-page"), $("notes-reason"), $("export-page")]) {
   button.addEventListener("click", () => {
     const urls = { goLogin: giftPage(lang), checkinPage: checkinPage(lang), notesPage: NOTES_PAGE };
     chrome.tabs.create({ url: urls[button.value] });
@@ -1222,6 +1522,8 @@ let sheetOpener = null;
 function openSheet(sheet, opener) {
   sheet.hidden = false;
   sheetOpener = opener;
+  showDots();
+  if (sheet === $("events-sheet")) loadEvents(true);
   sheet.querySelector(".close-sheet").focus();
 }
 
@@ -1254,6 +1556,7 @@ function selectTab(selected) {
     tab.tabIndex = active ? 0 : -1;
     $(tab.getAttribute("aria-controls")).hidden = !active;
   }
+  showDots();
   if (selected === $("tab-notes")) loadNotes();
 }
 
@@ -1366,13 +1669,16 @@ $("lang").addEventListener("click", async () => {
   lang = lang === "zh" ? "en" : "zh";
   showLanguage();
   await store.set({ lang });
-  updateRedeemAlert();
+  if (notes?.notes?.quests?.chapter) loadNotes(); // 章節名稱由官方提供
   if (checkin) await loadCheckin(); // 獎勵名稱由官方提供，要用新的語言重新查詢
 });
 
 // 自動兌換進行時，紀錄會即時更新
 chrome.storage.onChanged.addListener((changes) => {
   if (changes.history || changes.rewards || changes.items) showHistory();
+  if (changes.newCheckin) newCheckin = changes.newCheckin.newValue;
+  if (changes.newRedeems) newRedeems = changes.newRedeems.newValue ?? {};
+  if (changes.newCheckin || changes.newRedeems) showDots();
   if (changes.lastCheck) showAuto();
   if (changes.lastCheckin) loadCheckin();
   if (changes.captchaDay || changes.checkinSignedOut || changes.autoCheckin) updateCheckinAlert();
@@ -1389,7 +1695,22 @@ $("logo").addEventListener("error", () => {
   characters = null,
   myPlayers = {},
   favorites = [],
-} = await store.get(["savedRole", "notices", "showUid", "characters", "myPlayers", "favorites"]));
+  newCheckin,
+  newRedeems = {},
+  seen = {},
+  seenEvents = {},
+} = await store.get([
+  "savedRole",
+  "notices",
+  "showUid",
+  "characters",
+  "myPlayers",
+  "favorites",
+  "newCheckin",
+  "newRedeems",
+  "seen",
+  "seenEvents",
+]));
 ({ exportTimes = {} } = await chrome.storage.session.get("exportTimes"));
 showLanguage();
 setInterval(showCountdown, 1000);
