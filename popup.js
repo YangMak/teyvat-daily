@@ -767,11 +767,11 @@ function badgeImage(src, large) {
   return image;
 }
 
-// 剩餘時間用最大的單位顯示，不足 1 分鐘時算 1 分鐘
+// 活動的剩餘時間用最大的單位顯示，不足 1 分鐘時算 1 分鐘
 function formatLeft(ms) {
   const units = [["Day", DAY_MS], ["Hour", 60 * 60 * 1000], ["Minute", 60 * 1000]];
   const [unit, size] = units.find(([, size]) => ms >= size) ?? units[2];
-  return t("timeLeft", { unit, count: Math.max(1, Math.floor(ms / size)) });
+  return t("eventLeft", { unit, count: Math.max(1, Math.floor(ms / size)) });
 }
 
 // 礪行修遠的一週：完成的日子打勾，今天還沒完成是星星，其他是圓點
@@ -795,6 +795,12 @@ function weekTrack({ days, today }) {
   return track;
 }
 
+function cardsLine(event) {
+  const line = document.createElement("small");
+  line.textContent = t("theaterCards", event);
+  return line;
+}
+
 const EVENT_VIEWS = {
   quests: ({ open, done, chapter }) => ({
     name: t("quests"),
@@ -813,10 +819,11 @@ const EVENT_VIEWS = {
     const lunar = event.difficulty === 5; // 月諭模式多兩場聖牌挑戰
     return {
       name: t("theaterFull"),
-      value: !event.act ? t("notTried") : t(lunar ? "theaterCards" : "theaterAct", event),
+      value: !event.act ? t("notTried") : t("theaterAct", event),
       done: event.act >= 10 && (!lunar || event.cards >= 2),
       badge: event.act && theaterBadge(event),
       hint: event.act && t("theaterMode", event),
+      extra: event.act && lunar && cardsLine(event),
     };
   },
   abyss: ({ stars, max }) => ({
@@ -847,6 +854,11 @@ function eventRow(event) {
   const about = document.createElement("div");
   const name = document.createElement("strong");
   name.textContent = view.name;
+  if (event.end) {
+    const left = document.createElement("span");
+    left.textContent = formatLeft(event.end - Date.now());
+    name.append(left);
+  }
   const note = document.createElement("small");
   note.textContent = view.note ?? t("endsAt", { time: formatDay(event.end) });
   note.title = note.textContent;
@@ -860,11 +872,6 @@ function eventRow(event) {
   if (view.badge) value.append(badgeImage(view.badge, view.large));
   progress.append(value);
   if (view.extra) progress.append(view.extra);
-  else if (event.end) {
-    const left = document.createElement("small");
-    left.textContent = formatLeft(event.end - Date.now());
-    progress.append(left);
-  }
   row.append(eventIcon(event.id), about, progress);
   return row;
 }

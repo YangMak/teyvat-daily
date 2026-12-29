@@ -849,6 +849,12 @@ form {
   font-size: 14px;
 }
 
+.event strong > span {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+
 .event small {
   color: var(--muted);
   font-size: 12px;
@@ -858,19 +864,24 @@ form {
   display: flex;
   gap: 4px;
   align-items: center;
-  height: 20px;
-  font-size: 15px;
+  height: 26px;
+  font-size: 18px;
+}
+
+/* 下面還有一行時，兩行要放得進同一列 */
+.event > div:last-child:has(.week, small) strong {
+  height: 24px;
 }
 
 .event-badge {
-  width: 18px;
-  height: 18px;
+  width: 22px;
+  height: 22px;
   object-fit: contain;
 }
 
 .event-badge.large {
-  width: 24px;
-  height: 24px;
+  width: 28px;
+  height: 28px;
 }
 
 :root[data-theme="light"] .event-badge:not(.large) {

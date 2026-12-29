@@ -147,7 +147,7 @@ const TEXT = {
     practicePeriod: ({ periodDone, periodTotal }) => `本期 ${periodDone} / ${periodTotal}`,
     practiceWeek: ({ count }) => `本週已完成 ${count} 天`,
     theaterFull: "幻想真境劇詩",
-    theaterCards: ({ act, cards }) => `第 ${act} 幕・聖牌 ${cards}`,
+    theaterCards: ({ cards }) => `聖牌 ${cards}`,
     theaterMode: ({ difficulty }) =>
       ({ 1: "輕簡模式", 2: "普通模式", 3: "困難模式", 4: "卓越模式", 5: "月諭模式" })[difficulty] ?? "",
     prestige: "危戰勛望",
@@ -155,6 +155,7 @@ const TEXT = {
     stygianFull: "幽境危戰",
     notTried: "還沒挑戰",
     endsAt: ({ time }) => `${time} 結束`,
+    eventLeft: ({ unit, count }) => `（剩 ${count} ${{ Day: "天", Hour: "小時", Minute: "分鐘" }[unit]}）`,
     refresh: "重新整理",
     tooOften: "查詢太頻繁，請稍後再試",
     notesPage: "前往 HoYoLAB 戰績頁",
@@ -383,7 +384,7 @@ const TEXT = {
     practicePeriod: ({ periodDone, periodTotal }) => `This period ${periodDone} / ${periodTotal}`,
     practiceWeek: ({ count }) => `${count} ${count === 1 ? "day" : "days"} done this week`,
     theaterFull: "Imaginarium Theater",
-    theaterCards: ({ act, cards }) => `Act ${act} · Arcana ${cards}`,
+    theaterCards: ({ cards }) => `Arcana ${cards}`,
     theaterMode: ({ difficulty }) =>
       ({ 1: "Easy Mode", 2: "Normal Mode", 3: "Hard Mode", 4: "Visionary Mode", 5: "Lunar Mode" })[
         difficulty
@@ -393,6 +394,7 @@ const TEXT = {
     stygianFull: "Stygian Onslaught",
     notTried: "Not tried yet",
     endsAt: ({ time }) => `Ends ${time}`,
+    eventLeft: ({ unit, count }) => ` (${count}${{ Day: "d", Hour: "h", Minute: "m" }[unit]} left)`,
     refresh: "Refresh",
     tooOften: "Too many requests. Try again later",
     notesPage: "Open HoYoLAB Battle Chronicle",
