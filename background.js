@@ -32,6 +32,7 @@ const CHARACTERS_VERSION = 2; // 對照表的格式，2 起包含星級
 const CHECKIN_ALARM = "auto-checkin";
 const BADGE_ALARM = "clear-badge";
 const CHECKIN_RETRY_MAX_MS = 3 * HOUR_MS;
+const CHECKIN_FAILING_MS = 2.5 * HOUR_MS; // 自動簽到失敗多久後提醒
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const store = chrome.storage.local;
@@ -82,7 +83,15 @@ async function writeRecord(entry) {
   }
   if (finished) (done[entry.uid] ??= {})[code] = entry.status;
 
-  const entries = [entry, ...history];
+  // 自動重試得到相同的不明結果時只留最新一筆，才不會洗掉兌換成功的紀錄
+  const repeated = (item) =>
+    item.auto &&
+    !item.final &&
+    item.uid === entry.uid &&
+    item.code.toUpperCase() === code &&
+    item.retcode === entry.retcode;
+  const kept = entry.auto && !entry.final ? history.filter((item) => !repeated(item)) : history;
+  const entries = [entry, ...kept];
   const oldest = entries.filter((item) => item.uid === entry.uid)[HISTORY_LIMIT];
   await store.set({ done, failures, history: entries.filter((item) => item !== oldest) });
 }
@@ -167,13 +176,32 @@ async function getNotices() {
   return notices;
 }
 
-// 登入過期只提醒一次，重新登入後才會再提醒
+async function isAutoRedeem() {
+  const { autoEnabled = false } = await store.get("autoEnabled");
+  return autoEnabled;
+}
+
+// 開著自動兌換時，登入過期只提醒一次，重新登入後才會再提醒
 async function remindLogin() {
   const { loginReminded } = await store.get("loginReminded");
-  if (loginReminded || (await getNotices()) === "off") return;
+  if (loginReminded || !(await isAutoRedeem()) || (await getNotices()) === "off") return;
   await store.set({ loginReminded: true });
   await notify("login", "loginNotice");
 }
+
+// 還沒處理過的碼：沒試過的在前面，試過但沒有確定結果的依上次的時間排在後面，才不會擋住新的碼
+async function getPending(listed, uid) {
+  const done = (await getDone())[uid] ?? {};
+  const { history = [] } = await store.get("history");
+  const tried = {};
+  for (const entry of history) {
+    if (entry.uid === uid) tried[entry.code.toUpperCase()] ??= entry.time;
+  }
+  const codes = listed.filter((code) => !Object.hasOwn(done, code));
+  return codes.sort((a, b) => (tried[a] ?? 0) - (tried[b] ?? 0));
+}
+
+let manualCheck = false; // 使用者按下檢查時，不受自動兌換的開關影響
 
 /** 回傳要顯示的訊息：[{ key, params }]。 */
 async function checkCodes() {
@@ -187,10 +215,9 @@ async function checkCodes() {
   const role = await pickRole(roles);
   if (!role) return [{ key: "autoRoleFirst" }];
 
-  const done = (await getDone())[role.uid] ?? {};
   const listed = await fetchCodes();
   await saveRewards(listed);
-  const codes = listed.codes.filter((code) => !Object.hasOwn(done, code));
+  const codes = await getPending(listed.codes, role.uid);
   if (!codes.length) return [{ key: "noNewCodes" }];
 
   const redeemed = [];
@@ -199,6 +226,10 @@ async function checkCodes() {
   let stopped = null;
   for (const code of codes.slice(0, MAX_PER_RUN)) {
     if (tried > 0) await sleep(REDEEM_GAP_MS);
+    if (!manualCheck && !(await isAutoRedeem())) {
+      stopped = { key: "turnedOff" };
+      break;
+    }
     const result = await redeem(code, role);
     if (result.status === "login") {
       await signedOut();
@@ -218,7 +249,13 @@ async function checkCodes() {
       const { newRedeems = {} } = await store.get("newRedeems");
       await store.set({ newRedeems: { ...newRedeems, [role.uid]: Date.now() } });
     }
-    unclear = result.final ? 0 : unclear + 1;
+    if (result.key === "tooFast") {
+      stopped = { key: "pausedTooFast" };
+      break;
+    }
+    // 尚未生效和等級不足是這組碼自己的問題，可以繼續試下一組
+    const clear = result.final || result.key === "notYet" || result.status === "level";
+    unclear = clear ? 0 : unclear + 1;
     if (unclear >= 2) {
       stopped = { key: "paused" };
       break;
@@ -235,7 +272,8 @@ async function checkCodes() {
 
 // 同時間只跑一次；重複觸發會等同一次的結果
 let running = null;
-function runCheck() {
+function runCheck({ manual = false } = {}) {
+  if (manual) manualCheck = true;
   running ??= checkCodes()
     .catch((error) => [
       error.key ? { key: error.key } : { key: "checkFailed", params: { reason: error.message } },
@@ -248,13 +286,13 @@ function runCheck() {
     })
     .finally(() => {
       running = null;
+      manualCheck = false;
     });
   return running;
 }
 
 async function runAutomatically() {
-  const { autoEnabled = false } = await store.get("autoEnabled");
-  if (autoEnabled) await runCheck();
+  if (await isAutoRedeem()) await runCheck();
 }
 
 // ---- 簽到 ----
@@ -267,16 +305,21 @@ async function rememberCheckin({ signed, error }) {
 
 async function loadCheckin() {
   const checkin = await getCheckin();
+  const { checkinSignedOut } = await store.get("checkinSignedOut");
   await rememberCheckin(checkin);
+  // 重新登入後立刻補簽，不用等下一次的鬧鐘；沒開自動簽到時不會執行
+  if (checkinSignedOut && !checkin.error) alarmsReady.then(() => runAutoCheckIn());
   return checkin;
 }
 
 // 重複觸發時等同一次的結果，不會送出兩次簽到
 let checkingIn = null;
 function runCheckIn() {
-  checkingIn ??= checkIn()
+  if (checkingIn) return checkingIn;
+  const today = checkinDay();
+  checkingIn = checkIn()
     .then(async (reply) => {
-      if (reply.result.status === "captcha") await store.set({ captchaDay: checkinDay() });
+      if (reply.result.status === "captcha") await store.set({ captchaDay: today });
       await rememberCheckin(reply.checkin);
       return reply;
     })
@@ -299,7 +342,15 @@ async function remindCheckin(problem, id, key) {
   await notify(id, key);
 }
 
-/** 今天還沒簽到才簽。回傳 done、login、captcha、retry，或 null（中途被關閉）。 */
+// 一直失敗時一天提醒一次，讓使用者來得及自己簽到
+async function remindFailing(today) {
+  const { failingDay } = await store.get("failingDay");
+  if (failingDay === today || (await getNotices()) === "off") return;
+  await store.set({ failingDay: today });
+  await notify("checkin-failing", "checkinFailingNotice");
+}
+
+/** 今天還沒簽到才簽。回傳 done、early（官方還沒換日）、login、captcha、retry，或 null（中途被關閉）。 */
 async function tryCheckIn() {
   const today = checkinDay();
   const { signed, today: officialDate, error } = await getSigned();
@@ -334,24 +385,26 @@ async function tryCheckIn() {
   if (status === "success" && (await getNotices()) === "all") {
     await notify("checkin", "checkinNotice", { award });
   }
-  return tooEarly ? "retry" : "done";
+  return tooEarly ? "early" : "done";
 }
 
-// 連線問題 5 分鐘後重試，之後間隔加倍；登入過期時每 3 小時看一次；其他等明天
+// 5 分鐘後再試，之後間隔加倍
+const retryDelay = (retries) => Math.min(5 * MINUTE_MS * 2 ** (retries - 1), CHECKIN_RETRY_MAX_MS);
+
+// 連線問題或官方還沒換日時稍後再試；登入過期時每 3 小時看一次；其他等明天
 function nextCheckin(status, retries) {
-  if (status === "retry") {
-    return Date.now() + Math.min(5 * MINUTE_MS * 2 ** (retries - 1), CHECKIN_RETRY_MAX_MS);
-  }
+  if (status === "retry" || status === "early") return Date.now() + retryDelay(retries);
   if (status === "login") return Date.now() + CHECKIN_RETRY_MAX_MS;
   return nextCheckinDay() + (1 + Math.random()) * MINUTE_MS; // 00:01 到 00:02 之間，避免都在同一秒送出
 }
 
-async function autoCheckIn() {
+async function autoCheckIn(restarted) {
   if (!(await isAutoCheckin())) {
     await chrome.alarms.clear(CHECKIN_ALARM);
     return;
   }
-  const status = await tryCheckIn().catch((error) => {
+  const today = checkinDay();
+  let status = await tryCheckIn().catch((error) => {
     console.warn("自動簽到失敗", error);
     return "retry";
   });
@@ -359,16 +412,33 @@ async function autoCheckIn() {
     await chrome.alarms.clear(CHECKIN_ALARM);
     return;
   }
+  // 執行途中換日了，新的一天還沒簽到
+  if ((status === "done" || status === "captcha") && checkinDay() !== today) status = "early";
+
   const { lastCheckin } = await store.get("lastCheckin");
-  const retries = status === "retry" ? (lastCheckin?.retries ?? 0) + 1 : 0;
+  const last = lastCheckin?.day === today ? lastCheckin : {}; // 換日後重新計算
+  const waiting = status === "retry" || status === "early";
+  // 比排定的時間晚很多，表示電腦剛從休眠喚醒，和重新開啟 Chrome 一樣重新計算
+  const woken = Date.now() - last.time > retryDelay(last.retries) + 10 * MINUTE_MS;
+  const repeated = !restarted && !woken && last.status === status;
+  const retries = waiting ? (repeated ? last.retries : 0) + 1 : 0;
+  // 今天第一次失敗的時間；電腦沒有網路時不算
+  let { failingSince } = last;
+  if (status === "retry" && navigator.onLine) failingSince ??= Date.now();
+  if (status !== "retry" && status !== "login") failingSince = undefined;
+
   await chrome.alarms.create(CHECKIN_ALARM, { when: nextCheckin(status, retries) });
-  await store.set({ lastCheckin: { time: Date.now(), status, retries } });
+  await store.set({ lastCheckin: { time: Date.now(), day: today, status, retries, failingSince } });
+
+  // 剛開啟 Chrome 或喚醒電腦時網路可能還沒連上，所以也要連續失敗幾次才提醒
+  const failing = status === "retry" && retries >= 3 && navigator.onLine;
+  if (failing && Date.now() - failingSince >= CHECKIN_FAILING_MS) await remindFailing(today);
 }
 
 // 排隊執行，剛切換開關時也會以最後的設定為準
 let autoCheckingIn = Promise.resolve();
-function runAutoCheckIn() {
-  const result = autoCheckingIn.then(autoCheckIn);
+function runAutoCheckIn({ restarted = false } = {}) {
+  const result = autoCheckingIn.then(() => autoCheckIn(restarted));
   autoCheckingIn = result.catch(() => {});
   return result;
 }
@@ -472,11 +542,11 @@ chrome.storage.onChanged.addListener((changes) => {
 
 for (const event of [chrome.runtime.onInstalled, chrome.runtime.onStartup]) {
   event.addListener(runAutomatically);
-  event.addListener(() => alarmsReady.then(runAutoCheckIn));
+  event.addListener(() => alarmsReady.then(() => runAutoCheckIn({ restarted: true })));
 }
 chrome.alarms.onAlarm.addListener((alarm) => {
   if (alarm.name === ALARM) return runAutomatically();
-  if (alarm.name === CHECKIN_ALARM) return alarmsReady.then(runAutoCheckIn);
+  if (alarm.name === CHECKIN_ALARM) return alarmsReady.then(() => runAutoCheckIn());
   if (alarm.name === BADGE_ALARM) return showBadge();
 });
 
@@ -484,7 +554,7 @@ chrome.notifications.onClicked.addListener(async (id) => {
   chrome.notifications.clear(id);
   const [kind] = id.split(":");
   if (kind === "login") chrome.tabs.create({ url: giftPage(await getLang()) });
-  if (kind === "checkin-login" || kind === "checkin-captcha") {
+  if (["checkin-login", "checkin-captcha", "checkin-failing"].includes(kind)) {
     chrome.tabs.create({ url: checkinPage(await getLang()) });
   }
 });
@@ -492,7 +562,7 @@ chrome.notifications.onClicked.addListener(async (id) => {
 const handlers = {
   roles: () => loadRoles(),
   redeem: ({ code, role }) => redeemManually(code, role),
-  check: () => runCheck(),
+  check: ({ manual }) => runCheck({ manual }),
   rewards: () => refreshRewards(),
   checkinStatus: () => loadCheckin(),
   checkinRecords: ({ page }) => getRecords(page),
@@ -500,7 +570,7 @@ const handlers = {
   notes: (message) => loadNotes(message),
   events: (message) => loadEvents(message),
   player: (message) => loadPlayer(message),
-  autoCheckin: () => alarmsReady.then(runAutoCheckIn),
+  autoCheckin: () => alarmsReady.then(() => runAutoCheckIn()),
 };
 
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {

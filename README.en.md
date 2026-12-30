@@ -79,8 +79,9 @@ If HoYoLAB asks for human verification, the extension stops and the button chang
 
 1. Between 00:01 and 00:02 (UTC+8) each day, and each time Chrome starts, it looks up whether you have checked in today.
 2. It checks in only if you haven't, then looks again to confirm that HoYoLAB recorded it.
-3. If the connection fails, it retries after 5 minutes, then at growing intervals of up to 3 hours.
+3. If the connection fails, it retries after 5 minutes, then at growing intervals of up to 3 hours. If it keeps failing for about 2.5 hours, it reminds you to check in yourself, at most once a day.
 4. If HoYoLAB asks for human verification, it doesn't try again that day.
+5. If your sign-in has expired, it reminds you. Sign in again and open the extension, and it checks in right away.
 
 </details>
 
@@ -100,8 +101,8 @@ Check-in and code rewards are both sent to your in-game mail:
 
 1. Gets code lists from two APIs, then merges them and removes duplicates. If one is unavailable, it uses the other.
 2. Skips codes already handled for the selected character.
-3. Redeems codes one at a time, 6 seconds apart, up to 20 per check.
-4. Records the results. It stops until the next check if your sign-in has expired, the connection fails, or two results in a row are unclear.
+3. Redeems codes one at a time, 6 seconds apart, up to 20 per check. New codes go first, and codes without a clear result last time go last.
+4. Records the results. If a code isn't active yet or your Adventure Rank is too low for it, it moves on to the next one. It stops until the next check if your sign-in has expired, the connection fails, the server reports too many attempts, or two results in a row are unclear.
 
 </details>
 

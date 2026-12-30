@@ -196,12 +196,12 @@ async function showCountdown() {
   }
 }
 
-async function check() {
+async function check(manual) {
   $("check").disabled = true;
   checking = true;
   $("status").textContent = t("checking");
   try {
-    await chrome.runtime.sendMessage({ type: "check" });
+    await chrome.runtime.sendMessage({ type: "check", manual });
   } finally {
     checking = false;
     $("check").disabled = false;
@@ -312,9 +312,9 @@ $("auto").addEventListener("change", async () => {
   const autoEnabled = $("auto").checked;
   await store.set({ autoEnabled });
   await showCountdown();
-  if (autoEnabled) await check();
+  if (autoEnabled) await check(false);
 });
-$("check").addEventListener("click", check);
+$("check").addEventListener("click", () => check(true));
 for (const id of ["login", "account", "switch-redeem"]) {
   $(id).addEventListener("click", () => chrome.tabs.create({ url: giftPage(lang) }));
 }

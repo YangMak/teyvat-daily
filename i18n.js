@@ -92,6 +92,7 @@ const TEXT = {
       award ? `簽到成功，獲得 ${award.name} ×${award.count}` : "簽到成功",
     checkinLoginNotice: "HoYoLAB 尚未登入或登入已過期，無法自動簽到。點這裡前往登入。",
     checkinCaptchaNotice: "官方要求人機驗證，今天需要你自己簽到。點這裡前往簽到頁。",
+    checkinFailingNotice: "自動簽到一直沒有成功，點這裡前往 HoYoLAB 手動簽到。",
     checkinPage: "前往 HoYoLAB 簽到頁",
     checkinGo: "前往 HoYoLAB 簽到",
     needsYou: "需要你處理",
@@ -228,6 +229,8 @@ const TEXT = {
     noNewCodes: "沒有新的兌換碼",
     summary: ({ tried, redeemed }) => `試了 ${tried} 組新碼，成功 ${redeemed} 組`,
     paused: "連續兩次沒有確定結果，先暫停，下次再試",
+    pausedTooFast: "官方回應兌換太頻繁，先暫停，下次再試",
+    turnedOff: "自動兌換已關閉，停止兌換",
     sourcesDown: "兌換碼來源都連不上",
     checkFailed: ({ reason }) => `檢查失敗：${reason}`,
     redeemedNotice: ({ region, codes }) =>
@@ -329,6 +332,7 @@ const TEXT = {
     checkinLoginNotice: "Not signed in to HoYoLAB, so auto check-in can't run. Click to sign in.",
     checkinCaptchaNotice:
       "HoYoLAB asks for human verification. Check in yourself today. Click to open the page.",
+    checkinFailingNotice: "Auto check-in keeps failing. Click to check in on HoYoLAB yourself.",
     checkinPage: "Open the HoYoLAB check-in page",
     checkinGo: "Check in on HoYoLAB",
     needsYou: "Needs your attention",
@@ -476,6 +480,8 @@ const TEXT = {
     summary: ({ tried, redeemed }) =>
       `Tried ${tried} new ${tried === 1 ? "code" : "codes"}, ${redeemed} redeemed`,
     paused: "Paused after two unclear results. Will try again next time",
+    pausedTooFast: "Paused because of too many attempts. Will try again next time",
+    turnedOff: "Stopped because auto redeem was turned off",
     sourcesDown: "Can't reach any code source",
     checkFailed: ({ reason }) => `Check failed: ${reason}`,
     redeemedNotice: ({ region, codes }) =>
