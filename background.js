@@ -446,8 +446,7 @@ function runAutoCheckIn({ restarted = false } = {}) {
 // ---- 即時便箋 ----
 
 // 只在小視窗需要時查詢，5 分鐘內重複打開會沿用上次的結果
-async function loadNotes({ role, refresh }) {
-  const lang = await getLang();
+async function loadNotes({ role, refresh, lang }) {
   const { notes: saved } = await chrome.storage.session.get("notes");
   const age = Date.now() - saved?.notes.time;
   // 只有魔神任務的章節名稱和語言有關
@@ -463,18 +462,26 @@ async function loadNotes({ role, refresh }) {
 }
 
 // 打開小視窗時每個角色一天最多查一次，有活動結束後會再查；打開活動頁時沿用 5 分鐘內的結果
-async function loadEvents({ role, opened }) {
+async function loadEvents({ role, opened, lang }) {
   const { calendars = {} } = await store.get("calendars");
   const saved = calendars[role.uid];
   const now = Date.now();
   const older = (time, limit) => !time || Math.abs(now - time) >= limit;
   const ended = saved?.events?.some(({ end }) => end <= now && end > saved.tried);
-  const due = opened ? older(saved?.time, NOTES_CACHE_MS) : older(saved?.tried, DAY_MS) || ended;
+  // 活動名稱由官方提供，換語言後要重新查詢；沒有 lang 的是舊版存的，還沒有新活動
+  const named = !saved?.lang || saved.events.some(({ name }) => name);
+  const renamed = Boolean(saved?.events) && saved.lang !== lang && named;
+  const due = opened
+    ? older(saved?.time, NOTES_CACHE_MS) || renamed
+    : older(saved?.tried, DAY_MS) || ended || (renamed && older(saved.tried, NOTES_CACHE_MS));
   if (!due) return { events: saved.events, time: saved.time };
 
-  const { events, error } = await getEvents(role);
-  const entry = events ? { events, time: now, tried: now } : { ...saved, tried: now };
+  const { events, error } = await getEvents(role, lang);
+  // 查詢途中可能已經存了另一次的結果，失敗時要保留最新的
   const { calendars: latest = {} } = await store.get("calendars");
+  const entry = events
+    ? { events, lang, time: now, tried: now }
+    : { ...latest[role.uid], tried: now };
   await store.set({ calendars: { ...latest, [role.uid]: entry } });
   return { events: entry.events, time: entry.time, error };
 }

@@ -762,7 +762,7 @@ form {
   flex: none;
 }
 
-/* 活動：最多六項，剛好放滿一頁 */
+/* 活動：未完成在上面，已完成可以收起，只捲動清單 */
 
 #events-updated {
   flex: 1;
@@ -779,21 +779,97 @@ form {
   color: var(--bad);
 }
 
+/* 右邊留給捲軸，讓內容和標題列對齊 */
 #events {
-  display: flex;
   flex: 1;
-  flex-direction: column;
-  justify-content: space-evenly;
   min-height: 0;
-  padding: 4px 16px;
+  padding: 8px 6px 10px 16px;
+  overflow-y: auto;
+  scrollbar-color: var(--muted) transparent;
+  scrollbar-width: thin;
+  scrollbar-gutter: stable;
+}
+
+#events-todo-title {
+  margin: 0 0 6px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+#events-todo,
+#events-done-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+
+#events-done {
+  interpolate-size: allow-keywords;
+}
+
+#events-todo:not(:empty) + #events-done {
+  margin-top: 10px;
+}
+
+#events-done summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+}
+
+#events-done summary:hover {
+  color: var(--text);
+}
+
+#events-done summary svg {
+  width: 16px;
+  height: 16px;
+  transition: transform 0.2s;
+}
+
+#events-done[open] summary svg {
+  transform: rotate(180deg);
+}
+
+#events-done-list {
+  padding-top: 6px;
+}
+
+/* 較舊的 Chrome 不支援這個動畫，會直接展開 */
+#events-done::details-content {
+  height: 0;
+  overflow: clip;
+  transition:
+    height 0.2s,
+    content-visibility 0.2s allow-discrete;
+}
+
+#events-done[open]::details-content {
+  height: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #events-done summary svg,
+  #events-done::details-content {
+    transition: none;
+  }
 }
 
 .event {
   display: flex;
-  flex: 0 1 47px;
   gap: 10px;
   align-items: center;
-  min-height: 44px;
+  height: 47px;
   padding: 0 10px;
   border-radius: 8px;
   background: var(--bar);
@@ -849,7 +925,24 @@ form {
   font-size: 14px;
 }
 
+.event > div:not(:last-child) {
+  flex: 1;
+}
+
+.event > div:not(:last-child) strong {
+  display: flex;
+}
+
+/* 名稱太長時截短，剩餘時間完整顯示 */
+.event strong > b {
+  overflow: hidden;
+  font-weight: inherit;
+  text-overflow: ellipsis;
+}
+
 .event strong > span {
+  flex: none;
+  white-space: pre;
   color: var(--muted);
   font-size: 12px;
   font-weight: 400;
@@ -884,7 +977,7 @@ form {
   height: 28px;
 }
 
-:root[data-theme="light"] .event-badge:not(.large) {
+:root[data-theme="light"] .event-badge:not(.large, .plain) {
   filter: brightness(0.72) saturate(1.4);
 }
 

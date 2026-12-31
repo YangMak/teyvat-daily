@@ -1,5 +1,5 @@
 import { networkError } from "./hoyo.js";
-import { RECORD_RESULTS } from "./notes.js";
+import { LANGS, RECORD_RESULTS } from "./notes.js";
 
 // HoYoLAB 戰績的活動日曆，使用瀏覽器在 hoyolab.com 的登入狀態。
 const API = "https://sg-public-api.hoyolab.com/event/game_record/app/genshin/api/act_calendar";
@@ -22,6 +22,9 @@ export const ICONS = {
     "https://upload-os-bbs.hoyolab.com/upload/2026/04/15/a28ed0cd36a91703f46e9a61d2d6c9de_9205348535854419181.png",
   prestige: `${PAGE}/hard_challenge_sub.b9d12473.png`,
 };
+export const PRIMOGEM =
+  "https://act-webstatic.hoyoverse.com/hk4e/e20200928calculate/item_icon/67c7f6c8/a862d7fc50ffe15c045de4f6799a357b.png";
+const PRIMOGEM_ID = 201;
 export const ABYSS_STAR = `${PAGE}/UI_Icon_Tower_Star@2x.c1794f1f.png`;
 
 const THEATER_BADGES = ["1.4e456b5e", "2.3b5e7c80", "3.d3c03e1a", "4.0097b91f", "5.0ae98c9e"];
@@ -59,6 +62,14 @@ const READERS = {
     },
   ActTypeHardChallenge: ({ hard_challenge_detail: detail }) =>
     detail?.is_unlock && { id: "stygian", difficulty: detail.difficulty, seconds: detail.second },
+  // 祝聖移湧：剩餘的雙倍獎勵次數
+  ActTypeDouble: ({ double_detail: detail }) =>
+    detail?.total > 0 && { id: "favor", left: detail.left, total: detail.total },
+  // 其他活動只顯示有原石的，七聖召喚的例行活動沒有原石
+  ActTypeOther: ({ id, name, reward_list: rewards }) => {
+    const primogems = rewards?.find(({ item_id }) => item_id === PRIMOGEM_ID)?.num;
+    return primogems > 0 && { id: "special", act: id, name, primogems };
+  },
 };
 
 // 用官方的剩餘秒數推算，取到分鐘，每次查詢才會得到相同的時刻
@@ -80,14 +91,14 @@ function parse(data, time) {
   return events;
 }
 
-/** 進行中且已解鎖的活動，回傳 { events } 或 { error }。 */
-export async function getEvents({ uid, region }) {
+/** 進行中且已解鎖的活動，回傳 { events } 或 { error }，活動名稱使用指定的語言。 */
+export async function getEvents({ uid, region }, lang) {
   try {
     const response = await fetch(API, {
       method: "POST",
       credentials: "include",
       cache: "no-store",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", "x-rpc-language": LANGS[lang] },
       body: JSON.stringify({ role_id: uid, server: region }),
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });

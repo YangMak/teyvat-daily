@@ -1,4 +1,4 @@
-import { ABYSS_STAR, ICONS, stygianBadge, theaterBadge } from "./events.js";
+import { ABYSS_STAR, ICONS, PRIMOGEM, stygianBadge, theaterBadge } from "./events.js";
 import { classify, getRedeemAlert, giftPage, pickRole, rememberRole } from "./hoyo.js";
 import { checkinPage, getCheckinAlert } from "./hoyolab.js";
 import { getLang, translate, translateAll } from "./i18n.js";
@@ -686,9 +686,11 @@ function showNotes() {
 }
 
 let notesRequest = 0;
+let notesLang = null; // 正在查詢的語言，途中切換語言時要重新查詢
 async function loadNotes(refresh = false) {
   const role = currentRole();
-  if (!refresh && role && notesLoading === role.uid) return; // 已經在查同一個角色
+  // 已經在查同一個角色
+  if (!refresh && role && notesLoading === role.uid && notesLang === lang) return;
   const request = ++notesRequest;
   if (!role?.region) {
     notesLoading = null;
@@ -696,27 +698,32 @@ async function loadNotes(refresh = false) {
     return;
   }
   notesLoading = role.uid;
+  notesLang = lang;
   showNotes();
   let result;
   try {
-    result = await chrome.runtime.sendMessage({ type: "notes", role, refresh });
+    result = await chrome.runtime.sendMessage({ type: "notes", role, refresh, lang });
   } catch (error) {
     result = { error: pluginError(error) };
   }
-  if (request !== notesRequest) return; // 期間已換成其他角色
+  if (request !== notesRequest) return; // 期間已換成其他角色或語言
   if (!result.notes && !result.error) result = { error: result };
   const previous = notes?.uid === role.uid ? notes.notes : undefined;
   notes = { uid: role.uid, notes: result.notes ?? previous, error: result.error };
   notesLoading = null;
   showNotes();
   showDots();
-  if (result.notes) loadEvents(!$("events-sheet").hidden);
+  // 便箋失敗時，已經顯示的活動仍要更新，切換語言後名稱才會正確
+  if (result.notes || calendar?.uid === role.uid) loadEvents(!$("events-sheet").hidden);
 }
 
 // ---- 活動 ----
 
-// 官方圖片無法載入時使用
+// 官方圖片無法載入，或官方沒有提供圖示時使用
+const SPARKLE = "M12 2c1 7 3 9 10 10-7 1-9 3-10 10-1-7-3-9-10-10 7-1 9-3 10-10z";
 const LINE_ICONS = {
+  special: SPARKLE,
+  favor: SPARKLE,
   tasks: "M6 3h12v18H6zM9 8h6M9 12h6M9 16h3",
   bosses: "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4",
   quests: "M12 3l9 9-9 9-9-9zM12 8v5M12 16v.01",
@@ -750,18 +757,18 @@ function loadIcon(image, id) {
 }
 
 function eventIcon(id) {
-  if (brokenIcons.has(id)) return lineIcon(LINE_ICONS[id]);
+  if (!ICONS[id] || brokenIcons.has(id)) return lineIcon(LINE_ICONS[id]);
   const image = document.createElement("img");
   image.className = id;
   loadIcon(image, id);
   return image;
 }
 
-function badgeImage(src, large) {
+function badgeImage(src, look = "") {
   const image = document.createElement("img");
   image.alt = "";
   image.referrerPolicy = "no-referrer";
-  image.className = large ? "event-badge large" : "event-badge";
+  image.className = `event-badge ${look}`;
   image.addEventListener("error", () => image.remove());
   image.src = src;
   return image;
@@ -785,7 +792,7 @@ function weekTrack({ days, today }) {
       mark.setAttribute("class", "done");
       track.append(mark);
     } else if (day === today) {
-      const mark = lineIcon("M12 2c1 7 3 9 10 10-7 1-9 3-10 10-1-7-3-9-10-10 7-1 9-3 10-10z");
+      const mark = lineIcon(SPARKLE);
       mark.setAttribute("class", "today");
       track.append(mark);
     } else {
@@ -801,6 +808,7 @@ function cardsLine(event) {
   return line;
 }
 
+// done：數字用綠色；finished：放在「已完成」，沒有指定時和 done 相同
 const EVENT_VIEWS = {
   quests: ({ open, done, chapter }) => ({
     name: t("quests"),
@@ -836,24 +844,40 @@ const EVENT_VIEWS = {
     name: t("stygianFull"),
     value: !event.difficulty ? t("notTried") : t("seconds", event),
     badge: event.difficulty && stygianBadge(event),
-    large: true,
+    look: "large",
     hint: event.difficulty && t("stygianLevel", event),
+    finished: Boolean(event.difficulty), // 沒有滿分，有通關紀錄就算完成
   }),
   prestige: ({ current, max }) => ({
     name: t("prestige"),
     value: `${current} / ${max}`,
     done: current >= max,
   }),
+  favor: ({ left, total }) => ({
+    name: t("favor"),
+    value: t("favorLeft", { left, total }),
+    done: left <= 0,
+  }),
+  // 官方的「是否完成」意思還沒確認，所以一直放在「未完成」
+  special: (event) => ({
+    name: event.name,
+    value: String(event.primogems),
+    badge: PRIMOGEM,
+    look: "plain", // 淺色模式不用調暗
+    hint: t("primogems", event),
+  }),
 };
 
-function eventRow(event) {
-  const view = EVENT_VIEWS[event.id](event);
+function eventRow(event, view) {
   const row = document.createElement("div");
   row.className = "event";
 
   const about = document.createElement("div");
   const name = document.createElement("strong");
-  name.textContent = view.name;
+  const label = document.createElement("b");
+  label.textContent = view.name;
+  label.title = view.name;
+  name.append(label);
   if (event.end) {
     const left = document.createElement("span");
     left.textContent = formatLeft(event.end - Date.now());
@@ -869,30 +893,36 @@ function eventRow(event) {
   value.className = view.done ? "ok" : "";
   value.title = view.hint || "";
   value.append(view.value);
-  if (view.badge) value.append(badgeImage(view.badge, view.large));
+  if (view.badge) value.append(badgeImage(view.badge, view.look));
   progress.append(value);
   if (view.extra) progress.append(view.extra);
   row.append(eventIcon(event.id), about, progress);
   return row;
 }
 
-// 魔神任務和礪行修遠來自便箋，固定在最前面；其他依結束時間排列，結束後不顯示
+// 魔神任務和礪行修遠來自便箋；依結束時間排列，結束後不顯示。
+// 礪行修遠用每週重置的日子排列，魔神任務沒有期限，放在最後
 function currentEvents() {
   const uid = currentRole()?.uid;
   const values = notes?.uid === uid ? notes?.notes : null;
   const listed = calendar?.uid === uid ? calendar?.events : null;
   if (!values) return { events: [], complete: false };
   const now = Date.now();
-  const timed = (listed ?? []).filter(({ end }) => end > now).sort((a, b) => a.end - b.end);
+  const { quests, practice } = values;
+  const events = [
+    ...(practice ? [{ id: "practice", ...practice }] : []),
+    ...(listed ?? []).filter(({ end }) => end > now),
+    ...(quests ? [{ id: "quests", ...quests }] : []),
+  ];
+  const endOf = ({ id, end, today }) =>
+    end ?? (id === "practice" ? now + (8 - today) * DAY_MS : Number.MAX_VALUE);
   return {
-    events: [
-      ...(values.quests ? [{ id: "quests", ...values.quests }] : []),
-      ...(values.practice ? [{ id: "practice", ...values.practice }] : []),
-      ...timed,
-    ],
+    events: events.sort((a, b) => endOf(a) - endOf(b)),
     complete: Boolean(listed),
   };
 }
+
+let nothingLeft = null; // 是否全部完成，改變時才自動展開或收起「已完成」
 
 function showEvents() {
   if ($("events-sheet").hidden) return;
@@ -901,15 +931,30 @@ function showEvents() {
   const { error, time } = calendar?.uid === uid ? calendar : {};
   const text = error ? t(error.key, error.params) : "";
   const loading = calendarLoading === uid || (notesLoading === uid && !events.length);
-  const rows = events.map(eventRow);
+  const todo = [];
+  const done = [];
+  for (const event of events) {
+    const view = EVENT_VIEWS[event.id](event);
+    (view.finished ?? view.done ? done : todo).push(eventRow(event, view));
+  }
+  $("events-todo-title").hidden = !todo.length;
+  $("events-todo-title").textContent = t("eventsTodo", { count: todo.length });
+  $("events-done").hidden = !done.length;
+  $("events-done-title").textContent = t("eventsDone", { count: done.length });
+  $("events-done-list").replaceChildren(...done);
+  const empty = complete && !todo.length;
+  if (nothingLeft !== empty) {
+    nothingLeft = empty;
+    $("events-done").open = empty || localStorage.getItem("eventsDone") === "open";
+  }
   // 還沒有日曆資料時，原因完整顯示在清單下方；有上次的資料時只在標題列提醒
   if (text && !complete) {
     const reason = document.createElement("p");
     reason.className = "bad";
     reason.textContent = text;
-    rows.push(reason);
+    todo.push(reason);
   }
-  $("events").replaceChildren(...rows);
+  $("events-todo").replaceChildren(...todo);
   $("events-updated").className = text ? "bad" : "";
   $("events-updated").textContent = loading
     ? t("loading")
@@ -921,9 +966,10 @@ function showEvents() {
 
 // 用來判斷有沒有新活動：換新一期、重新開放，或全部完成後又有新的魔神任務
 const eventKeys = (events) =>
-  events.flatMap(({ id, period, open, done }) => {
+  events.flatMap(({ id, act, period, open, done }) => {
     if (id === "prestige") return []; // 和幽境危戰同時開始
     if (id === "quests") return open && !done ? [id] : [];
+    if (id === "special") return [`${id}:${act}:${period}`]; // 可能有幾個活動同時開始
     return [period ? `${id}:${period}` : id];
   });
 
@@ -946,27 +992,31 @@ function showEventsNew() {
   $("events-open").title = $("events-new").hidden ? "" : t("newEvents");
 }
 
+let calendarRequest = 0;
+let calendarLang = null;
 // opened 是使用者打開了活動頁；沒打開時只為了知道有沒有新活動，一天最多查一次
 async function loadEvents(opened) {
   const role = currentRole();
   if (!role?.region) return;
   const { uid } = role;
-  if (calendarLoading === uid) {
+  if (calendarLoading === uid && calendarLang === lang) {
     calendarWanted ||= opened;
     showEvents();
     return;
   }
+  const request = ++calendarRequest;
   calendarLoading = uid;
+  calendarLang = lang;
   calendarWanted = false;
   showEvents();
   let result;
   try {
-    result = await chrome.runtime.sendMessage({ type: "events", role, opened });
+    result = await chrome.runtime.sendMessage({ type: "events", role, opened, lang });
   } catch (error) {
     result = { error: pluginError(error) };
   }
   if (result.status) result = { error: result };
-  if (calendarLoading !== uid) return; // 期間已換成其他角色
+  if (request !== calendarRequest) return; // 期間已換成其他角色或語言
   calendarLoading = null;
   const previous = calendar?.uid === uid ? calendar : {};
   calendar = { uid, events: previous.events, time: previous.time, ...result };
@@ -974,6 +1024,11 @@ async function loadEvents(opened) {
   showDots();
   if (calendarWanted) loadEvents(true);
 }
+
+// 記住使用者的選擇；全部完成時會自動展開，那時收起不算
+$("events-done").querySelector("summary").addEventListener("click", () => {
+  if (!nothingLeft) localStorage.setItem("eventsDone", $("events-done").open ? "closed" : "open");
+});
 
 $("notes-refresh").addEventListener("click", () => loadNotes(true));
 for (const button of [$("notes-page"), $("notes-reason"), $("export-page")]) {
@@ -1676,7 +1731,9 @@ $("lang").addEventListener("click", async () => {
   lang = lang === "zh" ? "en" : "zh";
   showLanguage();
   await store.set({ lang });
-  if (notes?.notes?.quests?.chapter) loadNotes(); // 章節名稱由官方提供
+  // 章節和活動的名稱由官方提供；查詢便箋後會接著查詢活動
+  if (notesLoading || notes?.notes?.quests?.chapter) loadNotes();
+  else if (calendar || calendarLoading) loadEvents(!$("events-sheet").hidden);
   if (checkin) await loadCheckin(); // 獎勵名稱由官方提供，要用新的語言重新查詢
 });
 

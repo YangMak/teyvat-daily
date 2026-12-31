@@ -2,7 +2,7 @@ import { networkError } from "./hoyo.js";
 
 // HoYoLAB 即時便箋，使用瀏覽器在 hoyolab.com 的登入狀態。
 const API = "https://sg-public-api.hoyolab.com/event/game_record/app/genshin/api/dailyNote";
-const LANGS = { zh: "zh-tw", en: "en-us" };
+export const LANGS = { zh: "zh-tw", en: "en-us" };
 const TIMEOUT_MS = 15000;
 const RESIN_MS = 8 * 60 * 1000; // 每 8 分鐘回復 1 點
 

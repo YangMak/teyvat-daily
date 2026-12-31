@@ -13,7 +13,7 @@ Only the global version (HoYoverse accounts) is supported. Mainland China server
 
 | Notes | Events | Check-in |
 |:---:|:---:|:---:|
-| <img src="docs/notes-en.png" width="260" alt="Notes tab with Original Resin, Realm Currency, transformer, commissions, weekly bosses and expeditions" /> | <img src="docs/events-en.png" width="260" alt="Events page with progress and time left for Archon Quests, To Temper Thyself, Imaginarium Theater, Dire Prestige, Spiral Abyss and Stygian Onslaught" /> | <img src="docs/checkin-en.png" width="260" alt="Check-in tab with today's status and reward, auto check-in switch, history button and check in button" /> |
+| <img src="docs/notes-en.png" width="260" alt="Notes tab with Original Resin, Realm Currency, transformer, commissions, weekly bosses and expeditions" /> | <img src="docs/events-en.png" width="260" alt="Events page with progress and time left for Archon Quests, To Temper Thyself, limited-time events, Overflowing Favor and more, split into To do and Completed" /> | <img src="docs/checkin-en.png" width="260" alt="Check-in tab with today's status and reward, auto check-in switch, history button and check in button" /> |
 
 | Redeem | Redeem history |
 |:---:|:---:|
@@ -26,7 +26,7 @@ Only the global version (HoYoverse accounts) is supported. Mainland China server
 ## Features
 
 - **Real-time notes**: shows Original Resin, Realm Currency, the Parametric Transformer, commissions, weekly boss discounts and expeditions
-- **Events**: shows progress and time left for Archon Quests, To Temper Thyself, Imaginarium Theater, Dire Prestige, Spiral Abyss and Stygian Onslaught
+- **Events**: shows progress and time left for Archon Quests, To Temper Thyself, Imaginarium Theater, Dire Prestige, Spiral Abyss, Stygian Onslaught and Overflowing Favor, plus limited-time events that reward Primogems
 - **Daily check-in**: check in with one click or automatically, and see your official check-in history
 - **Codes**: finds and redeems new codes automatically, or paste one yourself, and records each result and its rewards
 - **Player lookup**: enter a UID to see a player's public level, achievements, Spiral Abyss, Imaginarium Theater, Stygian Onslaught and showcased characters
@@ -66,7 +66,11 @@ After a successful auto check-in or auto redeem, a yellow dot appears on the mat
 
 Notes are requested when you open the extension. Opening it again within 5 minutes reuses the last result, and **Refresh** updates it right away. Real-Time Notes must be turned on in your Battle Chronicle settings on HoYoLAB.
 
-Click **Events** to see what is running now, ordered by end time. Events disappear when they end. When a new period starts or new Archon Quests appear, the button shows **New!** until you open the page. To find new events, the extension checks at most once a day per character when you open it, and once more after an event ends. It never checks in the background.
+Click **Events** to see what is running now, split into **To do** and **Completed** and ordered by end time. Events disappear when they end. **Completed** is folded at first. Click it to open it, and your choice is remembered.
+
+Limited-time events show only the total Primogems you can earn. HoYoLAB gives no progress for them, so they always stay in **To do**. Stygian Onslaught counts as completed once you have a clear record.
+
+When a new period starts or new Archon Quests appear, the button shows **New!** until you open the page. To find new events, the extension checks at most once a day per character when you open it, and once more after an event ends or you switch the language. It never checks in the background.
 
 ### Check-in
 
