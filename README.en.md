@@ -276,8 +276,8 @@ Plain JavaScript with no dependencies and no build step.
 - <a href="https://gi.yatta.moe"><img src="https://gi.yatta.moe/images/apple-touch-icon.png" width="16" height="16" align="absmiddle" alt="" /></a> [Project Amber](https://gi.yatta.moe): item and character names and icons
 - <a href="https://enka.network"><img src="https://enka.network/favicon.png" width="16" height="16" align="absmiddle" alt="" /></a> [Enka.Network](https://enka.network): player data and profile picture list
 - <a href="https://github.com/MadeBaruna/paimon-moe"><picture><source media="(prefers-color-scheme: dark)" srcset="https://github.githubassets.com/favicons/favicon-dark.svg" /><img src="https://github.githubassets.com/favicons/favicon.svg" width="16" height="16" align="absmiddle" alt="" /></picture></a> [paimon.moe](https://github.com/MadeBaruna/paimon-moe): past banners and item names
-- [UIGF](https://uigf.org): file format for wish history
-- [Lucide](https://lucide.dev): some of the icons in the wish log
+- <a href="https://uigf.org"><img src="https://uigf.org/favicon.ico" width="16" height="16" align="absmiddle" alt="" /></a> [UIGF](https://uigf.org): file format for wish history
+- <a href="https://lucide.dev"><picture><source media="(prefers-color-scheme: dark)" srcset="https://lucide.dev/logo.dark.svg" /><img src="https://lucide.dev/logo.light.svg" width="16" height="16" align="absmiddle" alt="" /></picture></a> [Lucide](https://lucide.dev): some of the icons in the wish log
 - <a href="https://github.com/seriaati/genshin.py"><picture><source media="(prefers-color-scheme: dark)" srcset="https://github.githubassets.com/favicons/favicon-dark.svg" /><img src="https://github.githubassets.com/favicons/favicon.svg" width="16" height="16" align="absmiddle" alt="" /></picture></a> [genshin.py](https://github.com/seriaati/genshin.py): reference for API parameters and error codes
 - <a href="https://github.com/Axyss/HoYo.Daily"><img src="https://raw.githubusercontent.com/Axyss/HoYo.Daily/main/public/icon128.png" width="16" height="16" align="absmiddle" alt="" /></a> [HoYo.Daily](https://github.com/Axyss/HoYo.Daily): inspired the approach and interface style
 

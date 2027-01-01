@@ -276,8 +276,8 @@
 - <a href="https://gi.yatta.moe"><img src="https://gi.yatta.moe/images/apple-touch-icon.png" width="16" height="16" align="absmiddle" alt="" /></a> [Project Amber](https://gi.yatta.moe)：物品與角色的名稱、圖示
 - <a href="https://enka.network"><img src="https://enka.network/favicon.png" width="16" height="16" align="absmiddle" alt="" /></a> [Enka.Network](https://enka.network)：玩家資料與頭像對照表
 - <a href="https://github.com/MadeBaruna/paimon-moe"><picture><source media="(prefers-color-scheme: dark)" srcset="https://github.githubassets.com/favicons/favicon-dark.svg" /><img src="https://github.githubassets.com/favicons/favicon.svg" width="16" height="16" align="absmiddle" alt="" /></picture></a> [paimon.moe](https://github.com/MadeBaruna/paimon-moe)：過去的卡池與物品名稱
-- [UIGF](https://uigf.org)：祈願紀錄的檔案格式
-- [Lucide](https://lucide.dev)：祈願日誌的部分圖示
+- <a href="https://uigf.org"><img src="https://uigf.org/favicon.ico" width="16" height="16" align="absmiddle" alt="" /></a> [UIGF](https://uigf.org)：祈願紀錄的檔案格式
+- <a href="https://lucide.dev"><picture><source media="(prefers-color-scheme: dark)" srcset="https://lucide.dev/logo.dark.svg" /><img src="https://lucide.dev/logo.light.svg" width="16" height="16" align="absmiddle" alt="" /></picture></a> [Lucide](https://lucide.dev)：祈願日誌的部分圖示
 - <a href="https://github.com/seriaati/genshin.py"><picture><source media="(prefers-color-scheme: dark)" srcset="https://github.githubassets.com/favicons/favicon-dark.svg" /><img src="https://github.githubassets.com/favicons/favicon.svg" width="16" height="16" align="absmiddle" alt="" /></picture></a> [genshin.py](https://github.com/seriaati/genshin.py)：API 參數與錯誤代碼的參考
 - <a href="https://github.com/Axyss/HoYo.Daily"><img src="https://raw.githubusercontent.com/Axyss/HoYo.Daily/main/public/icon128.png" width="16" height="16" align="absmiddle" alt="" /></a> [HoYo.Daily](https://github.com/Axyss/HoYo.Daily)：啟發了這個擴充功能的做法與介面風格
 
