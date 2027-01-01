@@ -242,25 +242,31 @@ Plain JavaScript with no dependencies and no build step.
 |---|---|
 | `manifest.json` | Extension settings and permissions |
 | `background.js` | Scheduling, auto check-in and redeem, history and notifications |
-| `hoyo.js` | Character and redemption requests, result handling |
+| `_locales` | Name and description shown on Chrome's extensions page |
+| `wishlog.html` | Sends the old v0.14.0 address to the wish log |
+| **`popup/`** | **Popup** |
+| `popup.html`, `popup.js` | Popup interface |
+| **`wish/`** | **Wish log** |
+| `wishlog.html`, `wishlog.css`, `wishlog.js`, `wishview.js` | Wish log page |
+| `wishes.js` | Reads wish history from the official site |
+| `wishdata.js` | Merges, exports and imports wish history |
+| `wishitems.js` | Character and weapon names and icons for the wish log |
+| `pity.js` | Works out pity, guarantees and averages |
+| `banners.js`, `banners.json` | Past banners, and finding new ones |
+| **`features/`** | **Reads and handles the data of each feature** |
+| `sources.js` | Code sources |
 | `hoyolab.js` | HoYoLAB check-in |
 | `notes.js` | Real-time notes |
 | `events.js` | Event progress and icons |
+| `players.js` | Player lookup, character names and icons |
 | `records.js` | Reads your own characters for the export |
 | `csv.js` | Turns character data into CSV |
-| `players.js` | Player lookup, character names and icons |
-| `sources.js` | Code sources |
-| `wishes.js` | Reads wish history from the official site |
-| `wishdata.js` | Merges, exports and imports wish history |
-| `pity.js` | Works out pity, guarantees and averages |
-| `banners.js`, `banners.json` | Past banners, and finding new ones |
-| `wishitems.js` | Character and weapon names and icons for the wish log |
-| `wishlog.html`, `wishlog.css`, `wishlog.js`, `wishview.js` | Wish log page |
-| `items.js` | Item names and icons |
-| `popup.html`, `popup.css`, `popup.js` | Popup interface |
-| `theme.js` | Light and dark mode |
+| **`shared/`** | **Shared by several pages or features** |
+| `hoyo.js` | Character and redemption requests, result handling |
 | `i18n.js` | Chinese and English interface text |
-| `_locales` | Name and description shown on Chrome's extensions page |
+| `items.js` | Item names and icons |
+| `theme.js` | Light and dark mode |
+| `common.css` | Shared styles |
 
 </details>
 

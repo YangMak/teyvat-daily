@@ -1,6 +1,6 @@
 import { getNewBanners, isOutdated, mergeNew, NEWS_ACCESS, withNew } from "./banners.js";
-import { giftPage } from "./hoyo.js";
-import { getLang, translate } from "./i18n.js";
+import { giftPage } from "../shared/hoyo.js";
+import { getLang, translate } from "../shared/i18n.js";
 import { analyze, createFindBanner, createIsUp, groupByBanner, summarize } from "./pity.js";
 import {
   addFile,

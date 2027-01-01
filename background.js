@@ -1,5 +1,5 @@
-import { getRedeemAlert, getRoles, giftPage, parseCode, pickRole, redeem } from "./hoyo.js";
-import { getEvents } from "./events.js";
+import { getRedeemAlert, getRoles, giftPage, parseCode, pickRole, redeem } from "./shared/hoyo.js";
+import { getEvents } from "./features/events.js";
 import {
   CHECKIN_UTC_OFFSET_MS,
   checkIn,
@@ -10,12 +10,12 @@ import {
   getCheckinAlert,
   getRecords,
   getSigned,
-} from "./hoyolab.js";
-import { getLang, translate } from "./i18n.js";
-import { fetchItems, findItem } from "./items.js";
-import { getNotes } from "./notes.js";
-import { fetchCharacters, getPlayer, isMissing } from "./players.js";
-import { fetchCodes } from "./sources.js";
+} from "./features/hoyolab.js";
+import { getLang, translate } from "./shared/i18n.js";
+import { fetchItems, findItem } from "./shared/items.js";
+import { getNotes } from "./features/notes.js";
+import { fetchCharacters, getPlayer, isMissing } from "./features/players.js";
+import { fetchCodes } from "./features/sources.js";
 
 const ALARM = "check-codes";
 const CHECK_MINUTES = 180;

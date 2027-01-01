@@ -1,4 +1,4 @@
-import { LANGS, networkError } from "./hoyo.js";
+import { LANGS, networkError } from "../shared/hoyo.js";
 
 // 讀取自己的祈願紀錄，使用瀏覽器在官方兌換頁的登入狀態。
 // 金鑰（authkey）可以讀取祈願紀錄，所以只留在記憶體，不儲存，也不放進錯誤訊息或 console。

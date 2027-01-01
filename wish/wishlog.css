@@ -1,4 +1,4 @@
-/* 祈願日誌的分頁，顏色和按鈕沿用 popup.css */
+/* 祈願日誌的分頁，顏色和按鈕沿用 shared/common.css */
 
 :root {
   --chip: light-dark(#ece9f3, #29292f);

@@ -1,9 +1,9 @@
-import { ABYSS_STAR, ICONS, PRIMOGEM, stygianBadge, theaterBadge } from "./events.js";
-import { classify, getRedeemAlert, giftPage, pickRole, rememberRole } from "./hoyo.js";
-import { checkinPage, getCheckinAlert } from "./hoyolab.js";
-import { getLang, translate, translateAll } from "./i18n.js";
-import { findItem, itemIcon } from "./items.js";
-import { currentResin, NOTES_PAGE } from "./notes.js";
+import { ABYSS_STAR, ICONS, PRIMOGEM, stygianBadge, theaterBadge } from "../features/events.js";
+import { classify, getRedeemAlert, giftPage, pickRole, rememberRole } from "../shared/hoyo.js";
+import { checkinPage, getCheckinAlert } from "../features/hoyolab.js";
+import { getLang, translate, translateAll } from "../shared/i18n.js";
+import { findItem, itemIcon } from "../shared/items.js";
+import { currentResin, NOTES_PAGE } from "../features/notes.js";
 import {
   elementUrl,
   ENKA_ACCESS,
@@ -12,7 +12,7 @@ import {
   pictureUrl,
   playerPage,
   regionOf,
-} from "./players.js";
+} from "../features/players.js";
 
 const $ = (id) => document.getElementById(id);
 const store = chrome.storage.local;
@@ -1042,7 +1042,7 @@ for (const button of [$("notes-page"), $("notes-reason"), $("export-page")]) {
 
 // 沒有頭像或無法載入時改用擴充功能圖示
 function showPicture(image, url) {
-  const src = url ?? "icon128.png";
+  const src = url ?? "/icon128.png";
   if (image.getAttribute("src") !== src) image.src = src;
 }
 for (const id of ["my-picture", "player-picture"]) {
@@ -1332,8 +1332,8 @@ function showcaseCard({ id, level, element, constellation }) {
   const image = document.createElement("img");
   image.alt = name;
   image.referrerPolicy = "no-referrer";
-  image.addEventListener("error", () => (image.src = "icon128.png"), { once: true });
-  image.src = found?.icon ?? "icon128.png";
+  image.addEventListener("error", () => (image.src = "/icon128.png"), { once: true });
+  image.src = found?.icon ?? "/icon128.png";
   portrait.append(image);
 
   const elementIcon = elementUrl(element);
@@ -1440,8 +1440,8 @@ function download(name, text) {
 async function exportCharacters(role) {
   const language = lang; // 匯出時切換語言，也不會混在同一個檔案
   const [{ fileName, FORMAT_CHANGED, getCharacters }, { createCsv }] = await Promise.all([
-    import("./records.js"),
-    import("./csv.js"),
+    import("../features/records.js"),
+    import("../features/csv.js"),
   ]);
   const { characters: list, properties, error } = await getCharacters(role, language);
   if (error) return error;
@@ -1557,7 +1557,7 @@ $("my-player").addEventListener("click", () => {
 // 祈願日誌只有自己的角色才有。用 storage 傳遞角色，網址才不會出現 UID
 $("wish-open").addEventListener("click", async () => {
   await chrome.storage.session.set({ wishRole: { ...currentRole(), asked: Date.now() } });
-  const url = chrome.runtime.getURL("wishlog.html");
+  const url = chrome.runtime.getURL("wish/wishlog.html");
   // 日誌換頁後，網址後面會多出 #
   const tabs = await chrome.runtime.getContexts({ contextTypes: ["TAB"] });
   const opened = tabs.find(({ documentUrl }) => documentUrl?.split("#")[0] === url);
@@ -1769,7 +1769,7 @@ chrome.storage.onChanged.addListener((changes) => {
 const LOGO =
   "https://fastcdn.hoyoverse.com/static-resource-v2/2024/05/30/2e81b12276a2260c10133124e6ead00e_127960437642481968.png";
 $("logo").addEventListener("error", () => {
-  $("logo").src = "icon128.png"; // 官方圖示無法載入時改用擴充功能圖示
+  $("logo").src = "/icon128.png"; // 官方圖示無法載入時改用擴充功能圖示
 }, { once: true });
 // Chrome 會等頁面載入完才顯示小視窗，所以之後才開始載入官方圖片，網路慢時不會拖住
 if (document.readyState !== "complete") {

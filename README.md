@@ -242,25 +242,31 @@
 |---|---|
 | `manifest.json` | 擴充功能設定與權限 |
 | `background.js` | 排程、自動簽到與兌換、紀錄與通知 |
-| `hoyo.js` | 角色與兌換的請求、結果判斷 |
+| `_locales` | Chrome 擴充功能頁顯示的名稱與說明 |
+| `wishlog.html` | 把 v0.14.0 的舊網址轉到祈願日誌 |
+| **`popup/`** | **小視窗** |
+| `popup.html`、`popup.js` | 小視窗介面 |
+| **`wish/`** | **祈願日誌** |
+| `wishlog.html`、`wishlog.css`、`wishlog.js`、`wishview.js` | 祈願日誌的分頁 |
+| `wishes.js` | 從官方讀取祈願紀錄 |
+| `wishdata.js` | 合併、匯出和匯入祈願紀錄 |
+| `wishitems.js` | 祈願日誌的角色和武器名稱、圖示 |
+| `pity.js` | 計算已墊幾抽、大小保底和平均 |
+| `banners.js`、`banners.json` | 過去的卡池，以及取得新卡池 |
+| **`features/`** | **各功能的資料讀取和處理** |
+| `sources.js` | 兌換碼來源 |
 | `hoyolab.js` | HoYoLAB 簽到 |
 | `notes.js` | 即時便箋 |
 | `events.js` | 活動的進度與圖示 |
+| `players.js` | 玩家查詢、角色名稱與圖示 |
 | `records.js` | 讀取自己的角色資料，匯出用 |
 | `csv.js` | 把角色資料整理成 CSV |
-| `players.js` | 玩家查詢、角色名稱與圖示 |
-| `sources.js` | 兌換碼來源 |
-| `wishes.js` | 從官方讀取祈願紀錄 |
-| `wishdata.js` | 合併、匯出和匯入祈願紀錄 |
-| `pity.js` | 計算已墊幾抽、大小保底和平均 |
-| `banners.js`、`banners.json` | 過去的卡池，以及取得新卡池 |
-| `wishitems.js` | 祈願日誌的角色和武器名稱、圖示 |
-| `wishlog.html`、`wishlog.css`、`wishlog.js`、`wishview.js` | 祈願日誌的分頁 |
-| `items.js` | 物品名稱與圖示 |
-| `popup.html`、`popup.css`、`popup.js` | 小視窗介面 |
-| `theme.js` | 亮／暗模式 |
+| **`shared/`** | **多個頁面或功能共用** |
+| `hoyo.js` | 角色與兌換的請求、結果判斷 |
 | `i18n.js` | 中文與英文的介面文字 |
-| `_locales` | Chrome 擴充功能頁顯示的名稱與說明 |
+| `items.js` | 物品名稱與圖示 |
+| `theme.js` | 亮／暗模式 |
+| `common.css` | 共用的樣式 |
 
 </details>
 

@@ -1,4 +1,4 @@
-import { networkError } from "./hoyo.js";
+import { networkError } from "../shared/hoyo.js";
 
 // HoYoLAB 即時便箋，使用瀏覽器在 hoyolab.com 的登入狀態。
 const API = "https://sg-public-api.hoyolab.com/event/game_record/app/genshin/api/dailyNote";

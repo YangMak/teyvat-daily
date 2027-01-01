@@ -1,4 +1,4 @@
-import { networkError } from "./hoyo.js";
+import { networkError } from "../shared/hoyo.js";
 import { LANGS, RECORD_RESULTS } from "./notes.js";
 
 // HoYoLAB 戰績的活動日曆，使用瀏覽器在 hoyolab.com 的登入狀態。

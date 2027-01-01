@@ -1,4 +1,4 @@
-import { networkError } from "./hoyo.js";
+import { networkError } from "../shared/hoyo.js";
 
 // 其他玩家公開的資料，來自 Enka.Network。只在使用者查詢時連線，不會讀取登入狀態。
 const API = "https://enka.network/api/uid";

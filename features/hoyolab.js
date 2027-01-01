@@ -1,5 +1,5 @@
-import { LANGS, networkError } from "./hoyo.js";
-import { getLang } from "./i18n.js";
+import { LANGS, networkError } from "../shared/hoyo.js";
+import { getLang } from "../shared/i18n.js";
 
 // HoYoLAB 每日簽到。端點與參數和官方簽到頁相同，使用瀏覽器在 hoyolab.com 的登入狀態。
 const API = "https://sg-hk4e-api.hoyolab.com/event/sol";

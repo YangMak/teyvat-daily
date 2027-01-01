@@ -1,4 +1,4 @@
-import { networkError } from "./hoyo.js";
+import { networkError } from "../shared/hoyo.js";
 import { ROLES_URL } from "./hoyolab.js";
 import { RECORD_RESULTS } from "./notes.js";
 

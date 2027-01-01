@@ -1,5 +1,5 @@
-import { parseCode } from "./hoyo.js";
-import { parseReward } from "./items.js";
+import { parseCode } from "../shared/hoyo.js";
+import { parseReward } from "../shared/items.js";
 
 // 第三方、由玩家維護的兌換碼清單。只讀取清單，不會送出任何帳號資料。
 // 獎勵內容不一致時，以排在前面的來源為準。
