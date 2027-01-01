@@ -13,7 +13,7 @@ Only the global version (HoYoverse accounts) is supported. Mainland China server
 
 | Notes | Events | Check-in |
 |:---:|:---:|:---:|
-| <img src="docs/notes-en.png" width="260" alt="Notes tab with Original Resin, Realm Currency, transformer, commissions, weekly bosses and expeditions" /> | <img src="docs/events-en.png" width="260" alt="Events page with progress and time left for Archon Quests, To Temper Thyself, limited-time events, Overflowing Favor and more, split into To do and Completed" /> | <img src="docs/checkin-en.png" width="260" alt="Check-in tab with today's status and reward, auto check-in switch, history button and check in button" /> |
+| <img src="docs/notes-en.png" width="260" alt="Notes tab with Original Resin, Realm Currency, transformer, commissions, weekly bosses and expeditions" /> | <img src="docs/events-en.png" width="260" alt="Events page with progress and time left for Archon Quests, To Temper Thyself, limited-time events, Overflowing Favor and more, split into In progress and Completed" /> | <img src="docs/checkin-en.png" width="260" alt="Check-in tab with today's status and reward, auto check-in switch, history button and check in button" /> |
 
 | Redeem | Redeem history |
 |:---:|:---:|
@@ -66,9 +66,9 @@ After a successful auto check-in or auto redeem, a yellow dot appears on the mat
 
 Notes are requested when you open the extension. Opening it again within 5 minutes reuses the last result, and **Refresh** updates it right away. Real-Time Notes must be turned on in your Battle Chronicle settings on HoYoLAB.
 
-Click **Events** to see what is running now, split into **To do** and **Completed** and ordered by end time. Events disappear when they end. **Completed** is folded at first. Click it to open it, and your choice is remembered.
+Click **Events** to see what is running now, split into **In progress** and **Completed** and ordered by end time. Events disappear when they end. **Completed** is folded at first. Click it to open it, and your choice is remembered.
 
-Limited-time events show only the total Primogems you can earn. HoYoLAB gives no progress for them, so they always stay in **To do**. Stygian Onslaught counts as completed once you have a clear record.
+Limited-time events show only the total Primogems you can earn. HoYoLAB gives no progress for them, so they always stay in **In progress**. Stygian Onslaught counts as completed once you have a clear record.
 
 When a new period starts or new Archon Quests appear, the button shows **New!** until you open the page. To find new events, the extension checks at most once a day per character when you open it, and once more after an event ends or you switch the language. It never checks in the background.
 
@@ -174,7 +174,7 @@ When you update from v0.6.1 or earlier (then called "Genshin Code Redeemer"), yo
 | `enka.network` | Looks up public player data. Access is requested on first use |
 | `raw.githubusercontent.com` | Downloads Enka's list of profile pictures |
 | `api.github.com` | Looks up the latest version when you open the extension, at most once a day |
-| `genshin.hoyoverse.com` | The Genshin Impact icon in the popup |
+| `fastcdn.hoyoverse.com` | The Genshin Impact icon in the popup |
 | Other `hoyoverse.com` image addresses | Icons for check-in rewards, expedition characters, weekly bosses and events |
 | Other `hoyolab.com` image addresses | Icons for commissions and events |
 

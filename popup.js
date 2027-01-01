@@ -858,7 +858,7 @@ const EVENT_VIEWS = {
     value: t("favorLeft", { left, total }),
     done: left <= 0,
   }),
-  // 官方的「是否完成」意思還沒確認，所以一直放在「未完成」
+  // 官方的「是否完成」意思還沒確認，所以一直放在「進行中」
   special: (event) => ({
     name: event.name,
     value: String(event.primogems),
@@ -1749,9 +1749,18 @@ chrome.storage.onChanged.addListener((changes) => {
   if (changes.redeemSignedOut || changes.autoEnabled) updateRedeemAlert();
 });
 
+// 官方啟動器的原神圖示，瀏覽器會暫存一年
+const LOGO =
+  "https://fastcdn.hoyoverse.com/static-resource-v2/2024/05/30/2e81b12276a2260c10133124e6ead00e_127960437642481968.png";
 $("logo").addEventListener("error", () => {
-  $("logo").src = "icon128.png"; // 官網圖示無法載入時改用擴充功能圖示
+  $("logo").src = "icon128.png"; // 官方圖示無法載入時改用擴充功能圖示
 }, { once: true });
+// Chrome 會等頁面載入完才顯示小視窗，所以之後才開始載入官方圖片，網路慢時不會拖住
+if (document.readyState !== "complete") {
+  await new Promise((resolve) => window.addEventListener("load", resolve, { once: true }));
+}
+$("logo").src = LOGO;
+
 ({
   savedRole = null,
   notices = "all",
