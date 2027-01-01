@@ -1036,6 +1036,16 @@ form {
   line-height: 16px;
 }
 
+#wish-open {
+  flex: none;
+  margin-top: -4px;
+}
+
+#wish-open .out {
+  width: 14px;
+  height: 14px;
+}
+
 /* 收藏的玩家 */
 
 .list-title {
@@ -1061,7 +1071,7 @@ form {
   overflow-y: auto;
 }
 
-/* 高度剛好讓畫面放下三位 */
+/* 畫面放得下兩位，第三位露出一部分，看得出可以捲動 */
 .favorite {
   display: flex;
   flex: none;

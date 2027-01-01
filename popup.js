@@ -1065,7 +1065,7 @@ function showLevels(element, level, worldLevel) {
 
 function showMyPlayer() {
   const role = currentRole();
-  $("my-player").hidden = !role;
+  $("my-player").hidden = $("wish-open").hidden = !role;
   if (!role) return;
   const saved = myPlayers[role.uid];
   $("my-name").textContent = role.nickname;
@@ -1552,6 +1552,22 @@ $("player-form").addEventListener("submit", (event) => {
 });
 $("my-player").addEventListener("click", () => {
   if (!$("player-search").disabled) openPlayer(currentRole().uid, $("my-player"));
+});
+
+// 祈願日誌只有自己的角色才有。用 storage 傳遞角色，網址才不會出現 UID
+$("wish-open").addEventListener("click", async () => {
+  await chrome.storage.session.set({ wishRole: { ...currentRole(), asked: Date.now() } });
+  const url = chrome.runtime.getURL("wishlog.html");
+  // 日誌換頁後，網址後面會多出 #
+  const tabs = await chrome.runtime.getContexts({ contextTypes: ["TAB"] });
+  const opened = tabs.find(({ documentUrl }) => documentUrl?.split("#")[0] === url);
+  if (opened) {
+    await chrome.tabs.update(opened.tabId, { active: true });
+    await chrome.windows.update(opened.windowId, { focused: true });
+  } else {
+    await chrome.tabs.create({ url });
+  }
+  window.close();
 });
 
 // ---- 通知 ----

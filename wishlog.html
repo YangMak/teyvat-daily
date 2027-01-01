@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<!-- 圖示取自 Lucide，授權見 LICENSE-lucide.txt -->
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <link rel="icon" href="icon128.png" />
+    <link rel="stylesheet" href="popup.css" />
+    <link rel="stylesheet" href="wishlog.css" />
+    <script src="theme.js"></script>
+  </head>
+  <body>
+    <aside>
+      <div class="brand">
+        <img src="icon128.png" alt="" width="32" height="32" />
+        <strong data-text="wishLog"></strong>
+      </div>
+      <nav>
+        <a href="#home">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" /><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></svg>
+          <span data-text="wishHome"></span><small></small>
+        </a>
+        <a href="#five">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z" /></svg>
+          <span data-text="wishFives"></span><small></small>
+        </a>
+        <p data-text="wishBanners"></p>
+        <a href="#all">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1" /><rect width="7" height="7" x="14" y="3" rx="1" /><rect width="7" height="7" x="14" y="14" rx="1" /><rect width="7" height="7" x="3" y="14" rx="1" /></svg>
+          <span data-text="wishAllBanners"></span><small></small>
+        </a>
+        <a href="#301">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="5" /><path d="M20 21a8 8 0 0 0-16 0" /></svg>
+          <span data-pool="301"></span><small></small>
+        </a>
+        <a href="#302">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m11 19-6-6" /><path d="m5 21-2-2" /><path d="m8 16-4 4" /><path d="M9.5 17.5 20.414 6.586A2 2 0 0 0 21 5.172V3h-2.172a2 2 0 0 0-1.414.586L6.5 14.5" /></svg>
+          <span data-pool="302"></span><small></small>
+        </a>
+        <a href="#200">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z" /><path d="M20 2v4" /><path d="M22 4h-4" /><circle cx="4" cy="20" r="2" /></svg>
+          <span data-pool="200"></span><small></small>
+        </a>
+        <a href="#500">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v16" /><path d="m16 12 2 2 4-4" /><path d="M22 6V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2h4.001A2 2 0 0 0 22 17v-1.344" /></svg>
+          <span data-pool="500"></span><small></small>
+        </a>
+        <a href="#100" id="nav-100">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 9.536V7a4 4 0 0 1 4-4h1.5a.5.5 0 0 1 .5.5V5a4 4 0 0 1-4 4 4 4 0 0 0-4 4c0 2 1 3 1 5a5 5 0 0 1-1 3" /><path d="M4 9a5 5 0 0 1 8 4 5 5 0 0 1-8-4" /><path d="M5 21h14" /></svg>
+          <span data-pool="100"></span><small></small>
+        </a>
+      </nav>
+      <div class="tools">
+        <button id="manage" type="button" class="secondary">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3" /><path d="M3 5v14a9 3 0 0 0 18 0V5" /><path d="M3 12a9 3 0 0 0 18 0" /></svg>
+          <span data-text="wishManage"></span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>
+        </button>
+        <input id="file" type="file" accept=".json,application/json" hidden />
+        <div class="choices">
+          <button id="lang" type="button"><span>中文</span><span>EN</span></button>
+          <button id="theme" type="button" class="icon-button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path class="sun" d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.500 1.500M17.500 17.500 19 19M5 19l1.500-1.500M17.500 6.500 19 5" /><path class="moon" d="M20 14A8 8 0 1 1 10 4a6.500 6.500 0 0 0 10 10z" /></svg>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <main>
+      <div class="top">
+        <h1 id="title"></h1>
+        <div class="pick">
+          <select id="role"></select>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+        </div>
+        <button id="help" type="button" class="icon-button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" /><path d="M12 17h.01" /></svg>
+        </button>
+        <span id="updated" class="pill" hidden></span>
+        <button id="update" type="button" class="primary">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" /><path d="M21 3v5h-5" /><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" /><path d="M8 16H3v5" /></svg>
+          <span id="update-label"></span>
+        </button>
+      </div>
+
+      <div id="message" hidden>
+        <p id="message-text" role="status"></p>
+        <button id="login" type="button" class="secondary" data-text="goLogin" hidden></button>
+      </div>
+      <p id="gaps" hidden></p>
+
+      <section id="empty" hidden>
+        <h2 data-text="wishEmpty"></h2>
+        <p id="empty-hint"></p>
+        <ul id="empty-points"></ul>
+        <div id="empty-file">
+          <p data-text="wishEmptyFile"></p>
+          <button id="empty-import" type="button" class="secondary">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12" /><path d="m17 8-5-5-5 5" /><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /></svg>
+            <span data-text="wishImport"></span>
+          </button>
+        </div>
+      </section>
+
+      <div id="home" hidden>
+        <h2 data-text="wishNow"></h2>
+        <div id="pools" class="boxes"></div>
+        <h2 data-text="wishTotals"></h2>
+        <div id="totals" class="boxes"></div>
+        <h2 id="recent-title" data-text="wishRecent"></h2>
+        <div id="recent"></div>
+        <h2 id="recent-fives-title" data-text="wishRecentFives"></h2>
+        <div id="recent-fives" class="list"></div>
+      </div>
+
+      <div id="five-page" hidden>
+        <div id="filters"></div>
+        <div id="fives" class="list"></div>
+        <p id="five-note" data-text="wishFiveNote"></p>
+        <p id="no-fives" data-text="wishNoFives"></p>
+      </div>
+
+      <div id="banner-page" hidden>
+        <div id="banners"></div>
+        <p id="no-banners" data-text="wishNoRecords"></p>
+      </div>
+      <div id="pager"></div>
+    </main>
+
+    <dialog id="guide" aria-labelledby="guide-title">
+      <h2 id="guide-title" tabindex="-1" autofocus data-text="wishGuide"></h2>
+      <div id="guide-list"></div>
+      <form method="dialog">
+        <button class="secondary" data-text="close"></button>
+      </form>
+    </dialog>
+
+    <dialog id="manager" aria-labelledby="manager-title">
+      <h2 id="manager-title" data-text="wishManage"></h2>
+      <p id="manager-role"></p>
+      <button id="export" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3" /><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><path d="m7 10 5 5 5-5" /></svg>
+        <span><b data-text="wishExport"></b><small data-text="wishExportHint"></small></span>
+      </button>
+      <button id="import" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12" /><path d="m17 8-5-5-5 5" /><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /></svg>
+        <span><b data-text="wishImport"></b><small data-text="wishImportHint"></small></span>
+      </button>
+      <button id="remove" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 11v6" /><path d="M14 11v6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" /><path d="M3 6h18" /><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></svg>
+        <span><b data-text="wishRemove"></b><small data-text="wishRemoveHint"></small></span>
+      </button>
+      <div id="file-note">
+        <p><span data-text="wishFileType"></span><a href="https://uigf.org" target="_blank" rel="noreferrer">UIGF</a><span data-text="wishFileVersions"></span></p>
+        <p data-text="wishFileNote"></p>
+      </div>
+      <form method="dialog">
+        <button class="secondary" data-text="close"></button>
+      </form>
+    </dialog>
+
+    <dialog id="remover" aria-labelledby="remover-text">
+      <p id="remover-text"></p>
+      <p id="remover-note" data-text="wishRemoveNote"></p>
+      <label id="others">
+        <input id="with-others" type="checkbox" />
+        <span><span id="others-text"></span><small id="others-list"></small></span>
+      </label>
+      <p id="backup-message" role="status"></p>
+      <form method="dialog">
+        <button id="backup" type="button" class="secondary" data-text="wishBackup"></button>
+        <button value="no" class="secondary" data-text="wishCancel" autofocus></button>
+        <button value="yes" class="secondary danger" data-text="wishRemoveYes"></button>
+      </form>
+    </dialog>
+
+    <dialog id="confirm">
+      <p id="confirm-text"></p>
+      <form method="dialog">
+        <button value="no" class="secondary" data-text="wishCancel"></button>
+        <button value="yes" class="secondary" data-text="wishConfirm"></button>
+      </form>
+    </dialog>
+
+    <script type="module" src="wishlog.js"></script>
+  </body>
+</html>

@@ -2,12 +2,12 @@
 
 [中文](README.md) | English
 
-A Chrome extension for Genshin Impact with real-time notes, daily check-in, automatic code redemption, and player lookup. It uses your browser's existing sign-in, so you never enter your account or password in the extension.
+A Chrome extension for Genshin Impact with real-time notes, daily check-in, automatic code redemption, a wish log, and player lookup. It uses your browser's existing sign-in, so you never enter your account or password in the extension.
 
 Only the global version (HoYoverse accounts) is supported. Mainland China servers are not.
 
 > [!IMPORTANT]
-> This is an unofficial, player-made tool. It is not affiliated with or endorsed by HoYoverse. Whether automatic check-in, automatic redemption, and character data export comply with the terms of service is for HoYoverse to decide, so consider the risk to your account before using it.
+> This is an unofficial, player-made tool. It is not affiliated with or endorsed by HoYoverse. Whether automatic check-in, automatic redemption, reading wish history, and character data export comply with the terms of service is for HoYoverse to decide, so consider the risk to your account before using it.
 
 ## Screenshots
 
@@ -23,6 +23,10 @@ Only the global version (HoYoverse accounts) is supported. Mainland China server
 |:---:|:---:|
 | <img src="docs/players-en.png" width="260" alt="Players tab with a UID field, your own character, and favorite players with notes" /> | <img src="docs/player-en.png" width="260" alt="Your own player details with levels, achievements, Spiral Abyss, Theater, Stygian, showcased characters and the export button" /> |
 
+**Wish log**
+
+<img src="docs/wishes-en.png" width="800" alt="Wish log home page with the current pity of each banner type, wishes per 5-star, 50/50 results, totals and recent banners" />
+
 ## Features
 
 - **Real-time notes**: shows Original Resin, Realm Currency, the Parametric Transformer, commissions, weekly boss discounts and expeditions
@@ -32,6 +36,7 @@ Only the global version (HoYoverse accounts) is supported. Mainland China server
 - **Player lookup**: enter a UID to see a player's public level, achievements, Spiral Abyss, Imaginarium Theater, Stygian Onslaught and showcased characters
 - **Favorite players**: save up to 30 players, add a note to each, and drag to reorder them
 - **Character export**: save the level, constellation, talents, weapon, stats and artifacts of all your characters as a CSV file that opens in Excel
+- **Wish log**: keeps your own wish history and shows your pity, whether the next 5★ is guaranteed, wishes per 5★, 50/50 results and what you got on each banner. Imports and exports UIGF files
 - **Notifications**: tells you when a check-in or redemption succeeds or needs your attention. You can limit these or turn them off
 - **Multiple accounts and characters**: switch between them, and the extension remembers the character you last chose for each account
 - **Interface**: English and Chinese, light and dark mode, with your UID hidden by default
@@ -134,6 +139,26 @@ Click your own character, then **Export characters** at the bottom, to download 
 - After a successful export, wait a minute before the next one. This avoids querying HoYoLAB too often.
 - The file doesn't include your UID or nickname.
 
+### Wish log
+
+Click **Wish log** on the Players tab to open it in a new tab. It uses your sign-in on the official redemption page, so there is no link to paste.
+
+Click **Update** to read your history from the official site. The first time takes about a minute, and later updates only read new wishes. On the first update, Chrome asks to allow access to the official wish history and news sites.
+
+- Your history doesn't update by itself. The official data is about an hour behind and only covers the past year, so update at least every few months. Saved wishes are kept.
+- "≥" means at least. Earlier wishes are no longer available, so the real count may be higher and is left out of averages.
+- Keep the tab open while it updates.
+
+Click **?** next to the character menu for help.
+
+#### Managing your history
+
+Click **Manage history** at the bottom left:
+
+- **Export**: saves a [UIGF](https://uigf.org) v4.2 JSON file as a backup or for other tools. The file contains your UID, so be careful when sharing it.
+- **Import a file**: adds wishes from a backup or another tool. It reads UIGF v2.0 to v4.2 and skips duplicates, and can bring back older wishes that the official site no longer has.
+- **Delete history**: deletes your wishes from this computer. You can save a backup first.
+
 ### Updating
 
 The extension does not update itself. When **Update** appears next to the version number:
@@ -145,17 +170,18 @@ The extension does not update itself. When **Update** appears next to the versio
 <img src="docs/reload-en.png" width="416" alt="The extension's card on Chrome's extensions page, with the reload button at the bottom right circled in yellow" />
 
 > [!WARNING]
-> Don't click **Remove**, which deletes your redeem history, favorite players and settings.
+> Don't click **Remove**, which deletes your redeem history, wish history, favorite players and settings. Export your wish history before changing computers or removing the extension.
 
 When you update from v0.6.1 or earlier (then called "Genshin Code Redeemer"), your redeem history and settings start over, so turn auto redeem on again. You can remove the old extension, which is turned off.
 
 ## Privacy
 
 - The extension never reads or stores your password or the contents of your cookies. Your browser attaches your sign-in to requests, and only to those sent to HoYoverse, including HoYoLAB.
-- Your character's UID is sent to HoYoverse only when redeeming, looking up notes and events, and exporting characters. Codes are sent only when redeeming.
+- Your character's UID is sent to HoYoverse only when redeeming, looking up notes and events, updating your wish history, and exporting characters. Codes are sent only when redeeming.
 - Looking up a player sends that UID to Enka.Network, without your sign-in. This happens only when you click **Look up**, your own character or a favorite player, never in the background.
 - Your history, settings, your own character's lookup results, and your favorite players and notes stay on your computer. There is no tracking or analytics. Data for players you haven't added to favorites is kept only until Chrome closes.
 - Exported character data goes straight into a file. It isn't uploaded, and the extension keeps no copy. It is read only when you click **Export characters**.
+- Your wish history stays on your computer and isn't uploaded. It is read only when you click **Update**. The key used to read it is kept in memory and never saved.
 - Other third-party sites are used only to download public data. As with any website you visit, they can see your IP address.
 
 <details>
@@ -163,20 +189,22 @@ When you update from v0.6.1 or earlier (then called "Genshin Code Redeemer"), yo
 
 | Site | Purpose |
 |---|---|
-| `api-account-os.hoyoverse.com` | Looks up the characters on your account |
+| `api-account-os.hoyoverse.com` | Looks up the characters on your account and gets the key for reading wish history |
 | `public-operation-hk4e.hoyoverse.com` | Redeems codes |
+| `public-operation-hk4e-sg.hoyoverse.com` | Reads wish history. Access is requested on the first update |
+| `sg-public-api-static.hoyoverse.com` | Official news, for the names, dates and pictures of new banners. Access is requested together with wish history |
 | `sg-hk4e-api.hoyolab.com` | Check-in, its status and history |
 | `api-account-os.hoyolab.com` | Compares the check-in and redeem accounts, and confirms the characters are yours before an export |
 | `sg-public-api.hoyolab.com` | Real-time notes, events, character export |
 | `hoyo-codes.seria.moe` | Codes and rewards |
-| `api.ennead.cc` | Codes and rewards |
-| `gi.yatta.moe` | Item and character names and icons |
+| `api.ennead.cc` | Codes and rewards, and new banners when the official news can't be read |
+| `gi.yatta.moe` | Item, character and weapon names and icons |
 | `enka.network` | Looks up public player data. Access is requested on first use |
 | `raw.githubusercontent.com` | Downloads Enka's list of profile pictures |
 | `api.github.com` | Looks up the latest version when you open the extension, at most once a day |
-| `fastcdn.hoyoverse.com` | The Genshin Impact icon in the popup |
-| Other `hoyoverse.com` image addresses | Icons for check-in rewards, expedition characters, weekly bosses and events |
-| Other `hoyolab.com` image addresses | Icons for commissions and events |
+| `fastcdn.hoyoverse.com` | The Genshin Impact icon in the popup and banner pictures in the wish log |
+| Other `hoyoverse.com` image addresses | Icons for check-in rewards, expedition characters, weekly bosses and events, and banner pictures in the wish log |
+| Other `hoyolab.com` image addresses | Icons for commissions and events, and banner pictures in the wish log |
 
 </details>
 
@@ -185,7 +213,7 @@ When you update from v0.6.1 or earlier (then called "Genshin Code Redeemer"), yo
 
 | Permission | Purpose |
 |---|---|
-| `storage` | Saves settings, history, favorite players, and item and character names |
+| `storage` | Saves settings, redeem and wish history, favorite players, and item and character names |
 | `alarms` | Checks in and looks for new codes on a schedule |
 | `notifications` | Shows desktop notifications |
 | `declarativeNetRequestWithHostAccess` | Tells Enka this tool's name and version when looking up players, as Enka asks. It doesn't affect the pages you visit |
@@ -197,6 +225,7 @@ When you update from v0.6.1 or earlier (then called "Genshin Code Redeemer"), yo
 - Check-in and code checks don't run while Chrome is closed. The extension catches up the next time Chrome starts.
 - Notes come from HoYoLAB and may be slightly behind the game.
 - Player data comes from Enka.Network and may be slightly behind the game. Looking up the same player again within a short time gives the same result.
+- The official wish history doesn't say who won or lost a 50/50, so this is worked out from your wishes and past banners. The oldest 5★ and incomplete parts can't be judged, so numbers may differ from other tools.
 - Short-lived codes, such as those from preview livestreams, and event codes with a limited number of uses may run out before they are redeemed automatically. Redeem these manually as soon as you see them.
 - Codes the APIs don't list yet must be pasted manually.
 - Reward details come from third-party lists. Your in-game mail shows what you actually received.
@@ -221,6 +250,12 @@ Plain JavaScript with no dependencies and no build step.
 | `csv.js` | Turns character data into CSV |
 | `players.js` | Player lookup, character names and icons |
 | `sources.js` | Code sources |
+| `wishes.js` | Reads wish history from the official site |
+| `wishdata.js` | Merges, exports and imports wish history |
+| `pity.js` | Works out pity, guarantees and averages |
+| `banners.js`, `banners.json` | Past banners, and finding new ones |
+| `wishitems.js` | Character and weapon names and icons for the wish log |
+| `wishlog.html`, `wishlog.css`, `wishlog.js`, `wishview.js` | Wish log page |
 | `items.js` | Item names and icons |
 | `popup.html`, `popup.css`, `popup.js` | Popup interface |
 | `theme.js` | Light and dark mode |
@@ -234,12 +269,15 @@ Plain JavaScript with no dependencies and no build step.
 - <a href="https://github.com/seriaati/hoyo-codes"><picture><source media="(prefers-color-scheme: dark)" srcset="https://github.githubassets.com/favicons/favicon-dark.svg" /><img src="https://github.githubassets.com/favicons/favicon.svg" width="16" height="16" align="absmiddle" alt="" /></picture></a> [hoyo-codes](https://github.com/seriaati/hoyo-codes) and <a href="https://github.com/torikushiii/hoyoverse-api"><picture><source media="(prefers-color-scheme: dark)" srcset="https://github.githubassets.com/favicons/favicon-dark.svg" /><img src="https://github.githubassets.com/favicons/favicon.svg" width="16" height="16" align="absmiddle" alt="" /></picture></a> [hoyoverse-api](https://github.com/torikushiii/hoyoverse-api): code lists
 - <a href="https://gi.yatta.moe"><img src="https://gi.yatta.moe/images/apple-touch-icon.png" width="16" height="16" align="absmiddle" alt="" /></a> [Project Amber](https://gi.yatta.moe): item and character names and icons
 - <a href="https://enka.network"><img src="https://enka.network/favicon.png" width="16" height="16" align="absmiddle" alt="" /></a> [Enka.Network](https://enka.network): player data and profile picture list
+- <a href="https://github.com/MadeBaruna/paimon-moe"><picture><source media="(prefers-color-scheme: dark)" srcset="https://github.githubassets.com/favicons/favicon-dark.svg" /><img src="https://github.githubassets.com/favicons/favicon.svg" width="16" height="16" align="absmiddle" alt="" /></picture></a> [paimon.moe](https://github.com/MadeBaruna/paimon-moe): past banners and item names
+- [UIGF](https://uigf.org): file format for wish history
+- [Lucide](https://lucide.dev): some of the icons in the wish log
 - <a href="https://github.com/seriaati/genshin.py"><picture><source media="(prefers-color-scheme: dark)" srcset="https://github.githubassets.com/favicons/favicon-dark.svg" /><img src="https://github.githubassets.com/favicons/favicon.svg" width="16" height="16" align="absmiddle" alt="" /></picture></a> [genshin.py](https://github.com/seriaati/genshin.py): reference for API parameters and error codes
 - <a href="https://github.com/Axyss/HoYo.Daily"><img src="https://raw.githubusercontent.com/Axyss/HoYo.Daily/main/public/icon128.png" width="16" height="16" align="absmiddle" alt="" /></a> [HoYo.Daily](https://github.com/Axyss/HoYo.Daily): inspired the approach and interface style
 
 ## License and copyright
 
-The code in this project is released under the [MIT License](LICENSE). The license does not cover third-party data or game assets.
+The code in this project is released under the [MIT License](LICENSE). The license does not cover third-party data or game assets. Banner data comes from paimon.moe ([LICENSE-paimon-moe.txt](LICENSE-paimon-moe.txt)), and some icons in the wish log come from Lucide ([LICENSE-lucide.txt](LICENSE-lucide.txt)).
 
 Genshin Impact, its item names and its icons are the copyright and trademarks of HoYoverse. The extension itself contains no game images. Icons are loaded from HoYoverse sites and Project Amber when you use it. Screenshots in the `docs` folder show game content for illustration only and are not covered by the MIT License.
 
